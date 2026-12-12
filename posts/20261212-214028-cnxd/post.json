@@ -1,0 +1,25 @@
+{
+  "id": "20261212-214028-cnxd",
+  "createdAt": "2026-12-12T12:40:31.391Z",
+  "updatedAt": "2026-12-12T12:40:31.391Z",
+  "product": "test",
+  "memo": "test",
+  "preferredAt": "",
+  "originals": [
+    "posts/20261212-214028-cnxd/src-1.jpg"
+  ],
+  "images": [],
+  "caption": "",
+  "rewriteNote": "",
+  "publishAt": "",
+  "status": "uploaded",
+  "metricool": null,
+  "error": "",
+  "log": [
+    {
+      "at": "2026-12-12T12:40:31.391Z",
+      "by": "page",
+      "msg": "업로드"
+    }
+  ]
+}
