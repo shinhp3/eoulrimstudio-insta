@@ -9,6 +9,7 @@
   (Pages 반영 전이면 `https://raw.githubusercontent.com/shinhp3/eoulrimstudio-insta/main/<경로>`)
 - Metricool 브랜드: `eoulrimstudio` (blogId `8350716`), 시간대 `Asia/Seoul`, 네트워크 instagram
 - 캡션 지침: `guide/brand-tone.md` (캡션을 쓰기 전에 반드시 읽기)
+- 사업 정보: `guide/business.json` (공방 소개, 제품, 만드는 방식, 판매·문의 안내, 요즘 소식, 고정 문구, 쓰지 않을 내용). 사람이 컨트롤 페이지 '지침' 탭에서 고쳐요. 캡션을 쓰기 전에 반드시 읽기
 - 사진 가공: `python3 tools/make_ig.py SRC OUT [--focus-x X --focus-y Y] [--mode crop|pad]`
 
 ## 데이터 구조
@@ -80,7 +81,7 @@ python3 tools/progress.py finish                                  # 실행 끝 (
 ### 1. 준비
 
 1. 저장소를 받아요 (이미 있으면 `git pull`).
-2. `guide/brand-tone.md`를 읽어요.
+2. `guide/brand-tone.md`와 `guide/business.json`을 읽어요. 제작 담당·검수 담당에게도 두 파일을 읽으라고 지시해요.
 3. `posts/*/post.json`을 모두 읽고 처리할 게시물이 있는지 봐요.
 4. `uploaded`, `rewrite`, `accepted`, `scheduled` 게시물이 하나도 없으면 아무것도 기록하지 말고 끝내요.
 5. 있으면 `python3 tools/progress.py start`로 실행을 시작해요.
@@ -97,6 +98,10 @@ python3 tools/progress.py finish                                  # 실행 끝 (
 3. 사진, `product`, `memo`를 바탕으로 `guide/brand-tone.md`에 맞춰 캡션을 써요.
    - 메모에 없는 가격·용량·날짜·장소는 쓰지 않아요.
    - 이모지와 해시태그는 넣지 않아요. 2200자를 넘지 않아요.
+   - 제품 이름, 만드는 방식, 판매처는 `guide/business.json`에 적힌 표현을 그대로 써요. 사진과 맞을 때만 언급하고, 매 캡션에 다 넣지 않아요.
+   - `avoid`에 적힌 내용은 쓰지 않아요.
+   - `footer`가 있으면 캡션 맨 끝에 한 줄 띄우고 그대로 붙여요.
+   - `news`는 사진이나 메모와 관련 있을 때만 써요.
    - (1~3은 제작 담당이 해요. 단계마다 `look` → `crop` → `write`를 기록해요.)
 4. 검수 담당이 캡션을 확인해요 (`review`). 고친 캡션이 오면 그걸 써요.
 5. 총괄이 `images`, `caption`을 채우고, `publishAt`이 비어 있으면 `preferredAt`을 넣어요. `status: "draft"`, `rewriteNote: ""`, `error: ""`로 바꾸고 log를 남겨요 (`save`).

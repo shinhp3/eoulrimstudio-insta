@@ -284,6 +284,15 @@
   .itile.add b { font-size: 22px; font-weight: 300; color: var(--black); line-height: 1; }
   .itile.add:hover { border-color: var(--black); }
   .imgedit .busy { font-size: 12px; color: var(--grey); margin-top: 6px; min-height: 1.5em; }
+
+  /* 지침 */
+  .guide { max-width: 760px; padding-top: 24px; }
+  .guide .lead { color: var(--grey); font-size: 14px; margin: 0; }
+  .guide h2 { margin: 34px 0 0; padding-bottom: 10px; border-bottom: 1px solid var(--black); font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+  .guide textarea { min-height: 0; }
+  .guide textarea.tone { min-height: 360px; font-size: 14px; }
+  .guide-bar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-top: 24px; padding: 14px 0; background: var(--white); border-top: 1px solid var(--line); }
+  .guide-bar .muted { margin-right: auto; font-size: 13px; color: var(--grey); }
   #toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 8px); background: var(--black); color: var(--white); padding: 12px 18px; border-radius: 4px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; max-width: calc(100vw - 40px); z-index: 10; }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
   .setup .err { margin-top: 16px; }
@@ -340,6 +349,31 @@
     </section>
 
     <section id="view-list"></section>
+    <!-- 지침 -->
+    <section id="view-guide" class="hidden">
+      <div class="guide">
+        <p class="lead">여기 적은 내용을 Claude가 캡션을 쓸 때마다 읽어요. 저장하면 다음 실행부터 반영돼요. 저장소가 공개라서 누구나 볼 수 있으니 개인 연락처 같은 건 적지 마세요.</p>
+        <h2>사업 정보</h2>
+        <label class="field"><span>공방 이름</span><input type="text" data-biz="name"></label>
+        <label class="field"><span>한 줄 소개</span><textarea data-biz="intro" rows="2"></textarea></label>
+        <label class="field"><span>위치·활동</span><textarea data-biz="location" rows="2"></textarea></label>
+        <label class="field"><span>제품 <small>한 줄에 하나씩, "이름: 설명"</small></span><textarea data-biz="products" rows="4"></textarea></label>
+        <label class="field"><span>만드는 방식</span><textarea data-biz="making" rows="3"></textarea></label>
+        <label class="field"><span>주 고객</span><input type="text" data-biz="audience"></label>
+        <label class="field"><span>판매·문의 안내</span><textarea data-biz="channels" rows="3"></textarea></label>
+        <label class="field"><span>요즘 소식 <small>신제품, 행사, 입고 일정 등. 지난 내용은 지워 주세요</small></span><textarea data-biz="news" rows="3"></textarea></label>
+        <label class="field"><span>캡션 끝에 항상 붙일 문구 <small>비워 두면 안 붙여요</small></span><textarea data-biz="footer" rows="2" placeholder="구매는 프로필 링크의 스마트스토어에서 할 수 있어요."></textarea></label>
+        <label class="field"><span>쓰지 않을 내용 <small>한 줄에 하나씩</small></span><textarea data-biz="avoid" rows="3"></textarea></label>
+
+        <h2>캡션 말투 지침</h2>
+        <label class="field"><span>말투, 피할 표현, 예시 캡션 <small>마크다운으로 적어요</small></span><textarea id="toneInput" class="tone" rows="18"></textarea></label>
+
+        <div class="guide-bar">
+          <span class="muted" id="guideStamp"></span>
+          <button class="btn accent" id="guideSave">지침 저장</button>
+        </div>
+      </div>
+    </section>
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -364,6 +398,7 @@
     { key: 'progress', label: '진행 중', statuses: ['uploaded', 'rewrite', 'accepted'] },
     { key: 'done', label: '예약·게시', statuses: ['scheduled', 'published'] },
     { key: 'other', label: '제외·오류', statuses: ['error', 'excluded'] },
+    { key: 'guide', label: '지침' },
   ];
 
   let token = '';
@@ -1034,10 +1069,53 @@
     toast(failed.length ? `${ok}건 수락함. 수락하지 못한 게시물: ${failed.join(', ')}` : `${ok}건 수락했어요. 1시간 안에 예약돼요`, failed.length ? 6000 : 3000);
   }
 
+
+  // ---------- 지침 ----------
+  let guide = null;   // { biz: {sha, data}, tone: {sha, text} }
+  let guideDirty = false;
+  async function getText(path) {
+    const res = await gh(`contents/${encodePath(path)}?ref=${BRANCH}&t=${Date.now()}`);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`불러오지 못했어요 (${res.status})`);
+    const j = await res.json();
+    return { sha: j.sha, text: b64ToUtf8(j.content) };
+  }
+  async function loadGuide() {
+    const [b, t] = await Promise.all([getJSON('guide/business.json'), getText('guide/brand-tone.md')]);
+    guide = { biz: b || { sha: null, data: {} }, tone: t || { sha: null, text: '' } };
+    document.querySelectorAll('[data-biz]').forEach(el => { el.value = guide.biz.data[el.dataset.biz] || ''; });
+    $('toneInput').value = guide.tone.text;
+    const at = guide.biz.data.updatedAt;
+    $('guideStamp').textContent = at ? `마지막 저장 ${fmt(at)}` : '';
+    guideDirty = false;
+  }
+  async function saveGuide() {
+    const btn = $('guideSave'); btn.disabled = true;
+    try {
+      const biz = { ...guide.biz.data };
+      document.querySelectorAll('[data-biz]').forEach(el => { biz[el.dataset.biz] = el.value.trim(); });
+      biz.updatedAt = new Date().toISOString();
+      const tone = $('toneInput').value.replace(/\s+$/, '') + '\n';
+      // 저장 직전에 최신 sha를 다시 받아서 충돌을 피해요
+      const [b, t] = await Promise.all([getJSON('guide/business.json'), getText('guide/brand-tone.md')]);
+      await putFile('guide/business.json', utf8ToB64(JSON.stringify(biz, null, 2) + '\n'), 'page: 사업 정보 수정', b && b.sha);
+      if (!t || t.text !== tone) await putFile('guide/brand-tone.md', utf8ToB64(tone), 'page: 캡션 지침 수정', t && t.sha);
+      await loadGuide();
+      toast('지침을 저장했어요. 다음 실행부터 반영돼요');
+    } catch (e) { toast(e.message, 4500); }
+    finally { btn.disabled = false; }
+  }
+
   function renderList() {
     $('view-new').classList.toggle('hidden', currentTab !== 'new');
+    $('view-guide').classList.toggle('hidden', currentTab !== 'guide');
     const list = $('view-list');
     if (currentTab === 'new') { list.innerHTML = ''; return; }
+    if (currentTab === 'guide') {
+      list.innerHTML = '';
+      if (!guide) loadGuide().catch(e => toast(e.message, 4500));
+      return;
+    }
     const tab = TABS.find(t => t.key === currentTab);
     const items = posts.filter(p => tab.statuses.includes(p.status));
     const top = currentTab === 'progress' ? runHTML() : '';
@@ -1061,7 +1139,9 @@
     });
   }
   function render() { stashCaps(); renderTabs(); renderList(); $('newBtn').classList.toggle('on', currentTab === 'new'); }
-  function setTab(k) { if (k !== currentTab) mobileDetail = false; currentTab = k; render(); window.scrollTo({ top: 0 }); }
+  function setTab(k) {
+    if (currentTab === 'guide' && k !== 'guide' && guideDirty) toast('지침에 저장 안 한 내용이 있어요. 지침 탭에 그대로 남아 있어요', 3500);
+    if (k !== currentTab) mobileDetail = false; currentTab = k; render(); window.scrollTo({ top: 0 }); }
   function replaceLocal(next) {
     stashCaps();
     const i = posts.findIndex(p => p.id === next.id);
@@ -1233,7 +1313,9 @@
   tilesEl.addEventListener('drop', e => addFiles(e.dataTransfer.files));
   $('fileInput').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
   $('uploadBtn').addEventListener('click', doUpload);
-  $('refreshBtn').addEventListener('click', () => refresh());
+  $('guideSave').addEventListener('click', saveGuide);
+  $('view-guide').addEventListener('input', () => { guideDirty = true; $('guideStamp').textContent = '저장 안 됨'; });
+  $('refreshBtn').addEventListener('click', () => { if (currentTab === 'guide' && !guideDirty) loadGuide().catch(e => toast(e.message)); refresh(); });
   $('settingsBtn').addEventListener('click', () => { $('tokenInput').value = ''; showSetup($('setup').classList.contains('hidden')); });
   $('tokenCancel').addEventListener('click', () => showSetup(false));
   $('tokenInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('tokenSave').click(); });
