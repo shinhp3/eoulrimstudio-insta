@@ -466,6 +466,11 @@
   .runnow span { display: block; font-size: 13px; color: #4e5968; margin-top: 2px; max-width: 560px; }
   .runnow .rn-btns { display: flex; gap: 8px; }
   .runnow a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+  .change { margin-top: 16px; padding: 12px 14px; border-radius: 8px; background: var(--accent-soft); border-left: 4px solid var(--accent); font-size: 13.5px; }
+  .change b { display: block; font-size: 12px; color: var(--accent); margin-bottom: 2px; }
+  .change details { margin-top: 6px; }
+  .change summary { cursor: pointer; font-size: 12.5px; color: var(--grey); }
+  .change .prevcap { margin-top: 6px; padding: 10px 12px; background: var(--surface); border-radius: 6px; white-space: pre-wrap; color: #4e5968; line-height: 1.65; }
   /* 토스트 */
   #toast { background: #191f28; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 </style>
@@ -845,16 +850,15 @@
       body = `${p.rewriteNote ? `<p class="info">요청한 내용: <strong>${esc(p.rewriteNote)}</strong></p>` : ''}
         ${p.caption ? `<div class="captiontext">${esc(p.caption)}</div>` : ''}
         <p class="info">다음 실행 때 Claude가 캡션을 다시 써서 컨펌 대기로 올려요.</p>
-        <div class="actions-row"><button class="btn" data-act="cancelRewrite" data-id="${p.id}">다시 쓰기 취소</button><span class="spacer"></span><button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button><button class="btn danger" data-act="delete" data-id="${p.id}">삭제</button></div>`;
+        <div class="actions-row"><span class="spacer"></span><button class="btn" data-act="cancelRewrite" data-id="${p.id}" title="원래 캡션 그대로 컨펌 대기로 돌아가요">취소</button></div>`;
     } else if (p.status === 'uploaded') {
-      body = `<p class="info">다음 실행 때 Claude가 캡션을 써서 컨펌 대기로 올려요. 올리지 않으려면 제외하거나 삭제하세요.</p>
-        <div class="actions-row"><span class="spacer"></span><button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button><button class="btn danger" data-act="delete" data-id="${p.id}">삭제</button></div>`;
+      body = `<p class="info">다음 실행 때 Claude가 캡션을 써서 컨펌 대기로 올려요.</p>
+        <div class="actions-row"><span class="spacer"></span><button class="btn" data-act="cancelUpload" data-id="${p.id}" title="올린 사진과 기록을 지워요">취소</button></div>`;
     } else if (p.status === 'accepted') {
       body = `<div class="captiontext">${esc(p.caption)}</div>
         <p class="info">게시 시간 <strong>${p.publishAt ? fmt(p.publishAt) : '반응이 좋은 시간으로 자동'}</strong></p>
         <p class="info">1시간 안에 Metricool에 예약돼요.</p>
-        <div class="actions-row"><button class="btn" data-act="unaccept" data-id="${p.id}">수락 취소</button></div>
-        <p class="info">지우려면 수락을 취소한 뒤 컨펌 대기에서 삭제해 주세요.</p>`;
+        <div class="actions-row"><span class="spacer"></span><button class="btn" data-act="unaccept" data-id="${p.id}" title="컨펌 대기로 돌아가요">취소</button></div>`;
     } else if (p.status === 'scheduled') {
       body = `<div class="captiontext">${esc(p.caption)}</div>
         <p class="info"><strong>${fmt(p.publishAt)}</strong>에 게시돼요.${p.metricool && p.metricool.plannerUrl ? ` <a href="${esc(p.metricool.plannerUrl)}" target="_blank" rel="noopener">Metricool에서 보기</a>` : ''}</p>
@@ -1150,6 +1154,7 @@
         <div class="dsave"><span class="dirty" data-dirty="${p.id}">${isDirty(p.id) ? '저장 안 된 변경이 있어요' : ''}</span>
           <button class="btn solid" data-act="saveAll" data-id="${p.id}" data-savebtn="${p.id}" ${isDirty(p.id) ? '' : 'disabled'}>${isDirty(p.id) ? '저장' : '저장됨'}</button></div>
       </div>
+      ${p.changeNote ? `<div class="change"><b>Claude가 다시 썼어요</b><span>${esc(p.changeNote)}</span>${p.previousCaption ? `<details><summary>이전 캡션 보기</summary><div class="prevcap">${esc(p.previousCaption)}</div></details>` : ''}</div>` : ''}
       ${(p.warnings && p.warnings.length) ? `<ul class="pwarns"><b>Claude가 남긴 사진 경고</b>${p.warnings.map(w => `<li>${esc(w)}</li>`).join('')}${p.warningsOutdated ? '<li class="old">사진을 바꾼 뒤라 예전 사진 기준 경고예요.</li>' : ''}</ul>` : ''}
       <div class="dschedule">
         <label class="field"><span>게시 시간 <small>오른쪽 위 저장을 누르거나 수락하면 저장돼요</small></span>
@@ -1415,6 +1420,7 @@
     }
     if (action === 'exclude' && !confirmInline(btn)) return;
     if (action === 'delete' && !confirmInline(btn, '한 번 더 누르면 삭제')) return;
+    if (action === 'cancelUpload' && !confirmInline(btn, '한 번 더 누르면 업로드 취소')) return;
     const buttons = card ? card.querySelectorAll('button') : [];
     buttons.forEach(b => b.disabled = true);
     try {
@@ -1443,6 +1449,14 @@
       } else if (action === 'exclude') {
         next = await updatePost(id, p => ['scheduled', 'published'].includes(p.status) ? null : Object.assign(p, { status: 'excluded' }), '제외');
         toast('제외했어요');
+      } else if (action === 'cancelUpload') {
+        const cur = await getJSON(`posts/${id}/post.json`);
+        if (cur && cur.data.status !== 'uploaded') throw new Error('이미 캡션 작업이 시작됐어요. 새로고침해 주세요');
+        await deletePost(id, (i, n) => { btn.textContent = `취소하는 중 ${i}/${n}`; });
+        posts = posts.filter(p => p.id !== id);
+        render();
+        toast('업로드를 취소했어요');
+        return;
       } else if (action === 'delete') {
         const p0 = posts.find(p => p.id === id);
         await deletePost(id, (i, n) => { btn.textContent = `삭제하는 중 ${i}/${n}`; });

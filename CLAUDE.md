@@ -26,6 +26,7 @@
   - `caption`, `rewriteNote`(다시 쓰기 요청 내용), `publishAt`(게시 시간)
   - `status`, `metricool`(`{ "id": ..., "plannerUrl": ... }`), `error`, `retryStatus`
   - `warnings`: 사진 품질 경고 목록 (Claude가 씀, 컨펌 대기 화면에 표시)
+  - `previousCaption`, `changeNote`: 다시 쓰기 때 이전 캡션과 바꾼 내용 요약 (Claude가 씀, 컨펌 대기 화면에 표시)
   - `log`: `[{ "at", "by", "msg" }]`. Claude가 바꿀 때는 `"by": "claude"`로 한 줄 추가
 
 `post.json`이 없는 폴더는 업로드 중인 것이니 건드리지 마세요.
@@ -127,7 +128,9 @@ python3 tools/progress.py finish                                  # 실행 끝 (
 
 1. 사진과 기존 `caption`, `rewriteNote`를 보고 요청대로 다시 써요. 요청이 비어 있으면 다른 느낌으로 새로 써요.
 2. 사진이 없으면 2단계처럼 먼저 만들어요.
-3. `status: "draft"`, `rewriteNote: ""`로 바꾸고 log를 남겨요.
+3. 검수 담당이 새 캡션을 확인해요 (`review`).
+4. 기존 캡션을 `previousCaption`에 옮기고, 무엇을 어떻게 바꿨는지 사람이 한눈에 알 수 있게 한두 문장으로 `changeNote`에 적어요. (예: "요청대로 6줄을 3줄로 줄이고, 첫 문장을 유약 색 이야기로 바꿨어요. 고정 문구는 그대로 뒀어요.")
+5. `status: "draft"`, `rewriteNote: ""`로 바꾸고 log를 남겨요.
 
 ### 4. 커밋 (2~3단계 결과)
 
