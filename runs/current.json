@@ -1,0 +1,61 @@
+{
+  "runId": "20261212-182502",
+  "state": "running",
+  "startedAt": "2026-12-12T18:25:02+09:00",
+  "finishedAt": "",
+  "nextRunAt": "",
+  "lanes": [
+    {
+      "id": "20261212-182344-42us",
+      "kind": "caption",
+      "title": "테스트",
+      "thumb": "posts/20261212-182344-42us/src-1.jpg",
+      "agent": "",
+      "note": "",
+      "state": "waiting",
+      "steps": [
+        {
+          "key": "look",
+          "label": "사진 확인",
+          "agent": "제작 담당",
+          "state": "todo",
+          "at": ""
+        },
+        {
+          "key": "crop",
+          "label": "사진 다듬기",
+          "agent": "제작 담당",
+          "state": "todo",
+          "at": ""
+        },
+        {
+          "key": "write",
+          "label": "캡션 쓰기",
+          "agent": "제작 담당",
+          "state": "todo",
+          "at": ""
+        },
+        {
+          "key": "review",
+          "label": "톤 검수",
+          "agent": "검수 담당",
+          "state": "todo",
+          "at": ""
+        },
+        {
+          "key": "save",
+          "label": "컨펌 대기로",
+          "agent": "총괄",
+          "state": "todo",
+          "at": ""
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "at": "2026-12-12T18:25:02+09:00",
+      "msg": "실행 시작: 처리할 게시물 1건"
+    }
+  ]
+}
