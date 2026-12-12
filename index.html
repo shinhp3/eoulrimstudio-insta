@@ -245,7 +245,7 @@
   .dbody .detail { padding-top: 18px; }
   @media (min-width: 1100px) { .dbody .detail { padding-top: 0; } }
   .dbody .memo { margin-top: 0; margin-bottom: 4px; }
-  .dbody .field:first-of-type { margin-top: 0; }
+  .dbody .imgedit + .memo { margin-top: 0; }
   .pwarns { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--black); border-left-width: 4px; list-style: none; font-size: 13.5px; }
   .pwarns b { display: block; font-size: 12px; margin-bottom: 4px; }
   .pwarns li { padding: 1px 0; }
@@ -268,7 +268,7 @@
   .ig-cap button { background: none; border: 0; padding: 0; color: var(--grey); cursor: pointer; font-size: 14px; }
   .ig-time { padding: 6px 12px 12px; font-size: 11px; color: var(--grey); }
   /* 사진 편집 */
-  .imgedit { margin-top: 16px; max-width: 380px; }
+  .imgedit { margin-top: 0; margin-bottom: 20px; max-width: 460px; }
   .imgedit h4 { margin: 0 0 8px; font-size: 13px; }
   .imgedit h4 small { font-weight: 400; color: var(--grey); margin-left: 6px; }
   .istrip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -1127,8 +1127,9 @@
         <div class="pwarn" data-lwarn="${p.id}"></div>
       </div>
       <div class="dbody">
-        <div>${igPreviewHTML(p, cap)}${imgEditHTML(p)}</div>
+        <div>${igPreviewHTML(p, cap)}</div>
         <div class="detail">
+          ${imgEditHTML(p)}
           ${memo}
           <label class="field"><span>캡션 <small>고치면 미리보기에 바로 보여요</small></span><textarea class="caption" data-cap="${p.id}">${esc(cap)}</textarea></label>
           <div class="counter" data-count="${p.id}">${cap.length} / 2200${unsavedCaps[p.id] !== undefined ? ' · 저장 안 됨' : ''}</div>
