@@ -38,13 +38,50 @@ error: 처리 실패. retryStatus에 실패한 단계(uploaded / rewrite / accep
 
 Claude가 처리하는 상태는 `uploaded`, `rewrite`, `accepted`, `scheduled` 네 가지뿐이에요. `draft`, `excluded`, `error`, `published`는 건드리지 마세요.
 
+## 담당 나누기 (스웜)
+
+이 실행은 여러 담당이 나눠 처리해요. 메인 에이전트가 **총괄**이에요.
+
+| 담당 | 누가 | 하는 일 |
+|---|---|---|
+| 총괄 | 메인 에이전트 (1명) | 실행 시작·종료, 담당 배정, 컨펌 대기로 저장, Metricool 예약, 게시 확인, 커밋 |
+| 제작 담당 N | 하위 에이전트 (`uploaded`·`rewrite` 게시물마다 1명, 동시에 최대 4명) | 사진 확인 → 사진 다듬기 → 캡션 쓰기 |
+| 검수 담당 | 하위 에이전트 (1명) | 이번 실행에서 쓴 캡션 전체를 지침과 대조하고, 서로 말투가 겹치지 않는지 확인 |
+
+- `uploaded`·`rewrite` 게시물이 **2건 이상**이면 Agent 도구로 제작 담당을 게시물마다 한 명씩 동시에 띄우고, 다 끝나면 검수 담당을 한 명 띄워요.
+- **1건**이면 하위 에이전트 없이 총괄이 제작과 검수를 직접 해요. 진행 기록에는 담당 이름(제작 담당 1, 검수 담당)을 그대로 남겨요.
+- 4건이 넘으면 4명씩 나눠서 차례로 처리해요.
+- Metricool 예약(`accepted`)과 게시 확인(`scheduled`)은 총괄만 해요.
+- 제작 담당에게 줄 지시에는 반드시 넣어요: 저장소 경로, 게시물 id, `guide/brand-tone.md`와 이 파일의 2단계를 따르라는 것, 단계마다 `tools/progress.py step`을 호출하라는 것, **`post.json`은 고치지 말고** 캡션 초안과 만든 사진 경로를 결과로 돌려 달라는 것. `post.json` 저장과 커밋은 총괄이 해요.
+- 검수 담당에게는 캡션들과 사진 경로, 지침을 주고, 고칠 점이 있으면 고친 캡션을 돌려 달라고 해요. 검수 담당은 파일을 고치지 않아요.
+
+## 진행 기록 (컨트롤 페이지 '진행 중' 탭에 실시간으로 보여요)
+
+`tools/progress.py`로 단계마다 기록해요. 호출할 때마다 `runs/current.json`이 바뀌고 바로 push돼요. 총괄과 제작 담당이 동시에 불러도 돼요.
+
+```
+python3 tools/progress.py start                                   # 실행 시작 (게시물별 레인 생성)
+python3 tools/progress.py step <id> <단계> active --agent "제작 담당 1" --note "지금 하는 일 한 줄"
+python3 tools/progress.py step <id> <단계> done
+python3 tools/progress.py step <id> <단계> error --note "실패 이유"
+python3 tools/progress.py log "메시지"
+python3 tools/progress.py finish                                  # 실행 끝 (실패로 끝나면 --failed)
+```
+
+- 단계 이름: 캡션 작업 `look`, `crop`, `write`, `review`, `save` / 예약 `time`, `url`, `metricool`, `save` / 게시 확인(레인 id `check`) `fetch`, `save`
+- 단계를 시작할 때 `active`, 끝나면 `done`. `--note`는 사람이 읽을 한 줄로, 지금 무엇을 보고 무엇을 하는지 구체적으로 써요. (예: "가로 사진이라 잔이 잘리지 않게 여백을 넣는 중")
+- 실행 중 오류로 멈추더라도 마지막에 반드시 `finish`(필요하면 `--failed`)를 불러요. 안 부르면 페이지에 계속 "처리 중"으로 보여요.
+- `runs/`는 진행 기록 전용이에요. 게시물 상태는 여전히 `post.json`이 기준이에요.
+
 ## 실행 절차
 
 ### 1. 준비
 
 1. 저장소를 받아요 (이미 있으면 `git pull`).
 2. `guide/brand-tone.md`를 읽어요.
-3. `posts/*/post.json`을 모두 읽고 처리할 게시물이 있는지 봐요. 없으면 7단계(게시 확인)만 하고 끝내요.
+3. `posts/*/post.json`을 모두 읽고 처리할 게시물이 있는지 봐요.
+4. `uploaded`, `rewrite`, `accepted`, `scheduled` 게시물이 하나도 없으면 아무것도 기록하지 말고 끝내요.
+5. 있으면 `python3 tools/progress.py start`로 실행을 시작해요.
 
 ### 2. `uploaded` 처리: 사진 가공과 캡션 작성
 
@@ -58,7 +95,10 @@ Claude가 처리하는 상태는 `uploaded`, `rewrite`, `accepted`, `scheduled` 
 3. 사진, `product`, `memo`를 바탕으로 `guide/brand-tone.md`에 맞춰 캡션을 써요.
    - 메모에 없는 가격·용량·날짜·장소는 쓰지 않아요.
    - 이모지와 해시태그는 넣지 않아요. 2200자를 넘지 않아요.
-4. `images`, `caption`을 채우고, `publishAt`이 비어 있으면 `preferredAt`을 넣어요. `status: "draft"`, `rewriteNote: ""`, `error: ""`로 바꾸고 log를 남겨요.
+   - (1~3은 제작 담당이 해요. 단계마다 `look` → `crop` → `write`를 기록해요.)
+4. 검수 담당이 캡션을 확인해요 (`review`). 고친 캡션이 오면 그걸 써요.
+5. 총괄이 `images`, `caption`을 채우고, `publishAt`이 비어 있으면 `preferredAt`을 넣어요. `status: "draft"`, `rewriteNote: ""`, `error: ""`로 바꾸고 log를 남겨요 (`save`).
+6. 어느 단계든 실패하면 그 단계를 `error`로 기록하고, `post.json`을 `status: "error"`, `retryStatus`(원래 상태), `error`(한국어 사유)로 바꿔요.
 
 ### 3. `rewrite` 처리: 캡션 다시 쓰기
 
@@ -97,6 +137,10 @@ Claude가 처리하는 상태는 `uploaded`, `rewrite`, `accepted`, `scheduled` 
 2. `scheduled` 게시물 중 `publishAt`이 지났고 예약 목록에 더 이상 없으면 `status: "published"`로 바꿔요.
 3. `publishAt`이 지나지 않았는데 예약 목록에 없으면 Metricool에서 취소된 거예요. `status: "error"`, `retryStatus: "accepted"`, `error: "Metricool에서 예약이 사라졌어요. 다시 시도하면 새로 등록해요."`로 바꿔요.
 4. 바뀐 게 있으면 커밋하고 push해요.
+
+### 8. 끝내기
+
+`python3 tools/progress.py finish`를 불러요. 5~7단계 진행 기록은 레인 `<id>`(예약)와 `check`(게시 확인)에 남겨요.
 
 ## 커밋 규칙
 

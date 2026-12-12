@@ -130,6 +130,53 @@
   .empty { padding: 72px 0; text-align: center; }
   .empty p { margin: 0 0 18px; color: var(--grey); }
 
+
+  /* 실시간 진행 */
+  .run { padding: 26px 0 28px; border-bottom: 1px solid var(--black); }
+  .run-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .run-head h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+  .run-head .when { margin-top: 2px; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--black); animation: blink 1.4s ease-in-out infinite; }
+  .idle { font-size: 12px; color: var(--grey); }
+  @keyframes blink { 50% { opacity: .2; } }
+  .lanes { margin-top: 18px; display: grid; gap: 10px; }
+  .lane { display: grid; grid-template-columns: 52px 1fr; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 4px; }
+  .lane.working { border-color: var(--black); }
+  .lane.done, .lane.waiting { opacity: .55; }
+  .lane.error { border-color: var(--black); background: var(--fill); }
+  .lthumb { width: 52px; aspect-ratio: 4 / 5; object-fit: cover; background: var(--fill); display: block; }
+  .lthumb.blank { display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--grey); }
+  .ltop { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .ltop b { font-size: 15px; letter-spacing: -0.02em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lagent { flex: 0 0 auto; font-size: 12px; font-weight: 700; }
+  .lagent.off { font-weight: 500; color: var(--grey); }
+  .track { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .track li { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; font-size: 11.5px; line-height: 1.3; color: var(--grey); word-break: keep-all; }
+  .track li::before { content: ""; position: absolute; top: 5px; left: calc(-50% + 7px); right: calc(50% + 7px); height: 1px; background: var(--line); }
+  .track li:first-child::before { display: none; }
+  .track li.done::before, .track li.active::before, .track li.error::before, .track li.skip::before { background: var(--black); }
+  .track i { position: relative; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #b5b5b5; background: var(--white); }
+  .track li.done i { background: var(--black); border-color: var(--black); }
+  .track li.skip i { border-color: var(--black); }
+  .track li.active i { border: 2px solid var(--black); }
+  .track li.active i::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid var(--black); animation: ring 1.6s ease-out infinite; }
+  .track li.error i { background: var(--black); border-color: var(--black); border-radius: 1px; transform: rotate(45deg); }
+  .track li.done, .track li.active, .track li.error { color: var(--black); }
+  .track li.active { font-weight: 700; }
+  @keyframes ring { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+  .lnote { margin: 10px 0 0; font-size: 13px; color: #333; }
+  .runlog { margin-top: 16px; }
+  .runlog summary { cursor: pointer; font-size: 13px; font-weight: 600; list-style: none; }
+  .runlog summary::-webkit-details-marker { display: none; }
+  .runlog summary::after { content: " 펼치기"; font-weight: 400; color: var(--grey); }
+  .runlog[open] summary::after { content: " 접기"; }
+  .runlog ol { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; max-height: 260px; overflow-y: auto; }
+  .runlog li { display: grid; grid-template-columns: 70px 1fr; gap: 10px; padding: 5px 0; border-top: 1px solid var(--fill); }
+  .runlog time { white-space: nowrap; color: var(--grey); font-variant-numeric: tabular-nums; }
+  .runempty { color: var(--grey); font-size: 14px; margin: 8px 0 0; }
+  nav.tabs .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--black); margin-left: 5px; vertical-align: 2px; animation: blink 1.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .live::before, nav.tabs .dot, .track li.active i::after { animation: none; } }
   #toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 8px); background: var(--black); color: var(--white); padding: 12px 18px; border-radius: 4px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; max-width: calc(100vw - 40px); z-index: 10; }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
   .setup .err { margin-top: 16px; }
@@ -216,6 +263,8 @@
   let posts = [];
   let currentTab = 'draft';
   let pendingFiles = [];
+  let run = null;
+  let pollTimer = null;
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -409,7 +458,8 @@
   function renderTabs() {
     $('tabs').innerHTML = TABS.map(t => {
       const n = t.statuses ? posts.filter(p => t.statuses.includes(p.status)).length : 0;
-      return `<button data-tab="${t.key}" class="${t.key === currentTab ? 'on' : ''}">${t.label}${n ? `<sup>${n}</sup>` : ''}</button>`;
+      const live = t.key === 'progress' && run && run.state === 'running';
+      return `<button data-tab="${t.key}" class="${t.key === currentTab ? 'on' : ''}">${t.label}${n ? `<sup>${n}</sup>` : ''}${live ? '<span class="dot" aria-label="처리 중"></span>' : ''}</button>`;
     }).join('');
   }
 
@@ -474,23 +524,79 @@
     </article>`;
   }
 
+
+  // ---------- 실시간 진행 ----------
+  function hm(dt) {
+    const d = new Date(dt); if (isNaN(d)) return '';
+    return d.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit' });
+  }
+  function since(dt) {
+    const m = Math.max(0, Math.round((Date.now() - new Date(dt)) / 60000));
+    return m < 1 ? '방금' : `${m}분째`;
+  }
+  function laneHTML(l, running) {
+    const thumb = l.thumb ? `<img class="lthumb" src="${imgSrc(l.thumb)}" alt="">` : `<div class="lthumb blank">확인</div>`;
+    const stateText = { waiting: '대기', done: '끝남', error: '멈춤' }[l.state];
+    const agent = l.state === 'working' && l.agent && running
+      ? `<span class="lagent">${esc(l.agent)}</span>`
+      : `<span class="lagent off">${stateText || (running ? '다음 단계 준비' : '중단됨')}</span>`;
+    const steps = l.steps.map(st => `<li class="${st.state}" title="${esc(st.agent)}${st.at ? ' ' + hm(st.at) : ''}"><i></i><span>${esc(st.label)}</span></li>`).join('');
+    const note = l.note && (l.state === 'working' || l.state === 'error') ? `<p class="lnote">${esc(l.note)}</p>` : '';
+    return `<div class="lane ${l.state}">${thumb}<div><div class="ltop"><b>${esc(l.title)}</b>${agent}</div><ol class="track">${steps}</ol>${note}</div></div>`;
+  }
+  function runHTML() {
+    if (!run) {
+      return `<section class="run"><div class="run-head"><h2>처리 과정</h2><span class="idle">기록 없음</span></div>
+        <p class="runempty">예약 작업이 실행되면 게시물마다 어떤 담당이 어느 단계를 처리하는지 여기에 실시간으로 보여요.</p></section>`;
+    }
+    const running = run.state === 'running';
+    const lanes = run.lanes || [];
+    const head = running
+      ? `<div class="run-head"><div><h2>지금 처리 중</h2><div class="when">${hm(run.startedAt)}에 시작해서 ${since(run.startedAt)} · 담당 ${lanes.filter(l => l.state === 'working').length}명 작업 중</div></div><span class="live">실시간</span></div>`
+      : `<div class="run-head"><div><h2>다음 실행 기다리는 중</h2><div class="when">${run.nextRunAt ? `다음 실행 ${hm(run.nextRunAt)}쯤` : ''}${run.nextRunAt ? ', ' : ''}마지막 실행 ${hm(run.startedAt)} ${esc(run.summary || '')}</div></div><span class="idle">${run.state === 'failed' ? '마지막 실행 실패' : '대기'}</span></div>`;
+    const laneBlock = lanes.length ? `<div class="lanes">${lanes.map(l => laneHTML(l, running)).join('')}</div>` : '';
+    const log = (run.log || []).slice().reverse();
+    const logBlock = log.length ? `<details class="runlog"${running ? ' open' : ''}><summary>작업 기록</summary><ol>${log.map(x => `<li><time>${hm(x.at)}</time><span>${esc(x.msg)}</span></li>`).join('')}</ol></details>` : '';
+    return `<section class="run">${head}${laneBlock}${logBlock}</section>`;
+  }
+  async function loadRun() {
+    try {
+      const r = await getJSON('runs/current.json');
+      const prev = run;
+      run = r ? r.data : null;
+      const finished = prev && prev.state === 'running' && run && run.state !== 'running';
+      const changed = JSON.stringify(prev) !== JSON.stringify(run);
+      if (finished || (run && run.state === 'running' && changed)) posts = await loadPosts();
+      if (changed || finished) render();
+    } catch (e) { console.warn('run', e); }
+    schedulePoll();
+  }
+  function schedulePoll() {
+    clearTimeout(pollTimer);
+    if (!token) return;
+    const ms = run && run.state === 'running' ? 5000 : 45000;
+    pollTimer = setTimeout(() => { if (document.visibilityState === 'visible') loadRun(); else schedulePoll(); }, ms);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && token) loadRun(); });
+
   function renderList() {
     $('view-new').classList.toggle('hidden', currentTab !== 'new');
     const list = $('view-list');
     if (currentTab === 'new') { list.innerHTML = ''; return; }
     const tab = TABS.find(t => t.key === currentTab);
     const items = posts.filter(p => tab.statuses.includes(p.status));
+    const top = currentTab === 'progress' ? runHTML() : '';
     if (!items.length) {
       const msg = {
         draft: '컨펌할 게시물이 없어요. 사진을 올리면 1시간 안에 여기에 캡션과 함께 나타나요.',
-        progress: '진행 중인 게시물이 없어요.',
+        progress: '처리를 기다리는 게시물이 없어요.',
         done: '예약되거나 게시된 게시물이 아직 없어요.',
         other: '제외하거나 오류가 난 게시물이 없어요.',
       }[currentTab];
-      list.innerHTML = `<div class="empty"><p>${msg}</p>${currentTab === 'draft' ? '<button class="btn solid" data-tab="new">사진 올리기</button>' : ''}</div>`;
+      list.innerHTML = top + `<div class="empty"><p>${msg}</p>${currentTab === 'draft' ? '<button class="btn solid" data-tab="new">사진 올리기</button>' : ''}</div>`;
       return;
     }
-    list.innerHTML = items.map(cardHTML).join('');
+    list.innerHTML = top + items.map(cardHTML).join('');
   }
   function render() { renderTabs(); renderList(); $('newBtn').classList.toggle('on', currentTab === 'new'); }
   function setTab(k) { currentTab = k; render(); window.scrollTo({ top: 0 }); }
@@ -563,8 +669,10 @@
   async function refresh(silent) {
     try {
       if (!silent) $('refreshBtn').disabled = true;
-      posts = await loadPosts();
+      const [ps, r] = await Promise.all([loadPosts(), getJSON('runs/current.json').catch(() => null)]);
+      posts = ps; run = r ? r.data : null;
       render();
+      schedulePoll();
     } catch (e) {
       toast(e instanceof TypeError ? 'GitHub에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.' : e.message, 4500);
     } finally { $('refreshBtn').disabled = false; }
@@ -583,7 +691,8 @@
   async function connect() {
     showSetup(false);
     await refresh();
-    currentTab = posts.some(p => p.status === 'draft') ? 'draft'
+    currentTab = run && run.state === 'running' ? 'progress'
+      : posts.some(p => p.status === 'draft') ? 'draft'
       : posts.some(p => ['uploaded', 'rewrite', 'accepted'].includes(p.status)) ? 'progress'
       : posts.length ? 'done' : 'new';
     render();
@@ -637,7 +746,7 @@
         : e.message);
     } finally { $('tokenSave').disabled = false; }
   });
-  $('tokenClear').addEventListener('click', () => { clearToken(); token = ''; posts = []; $('tokenInput').value = ''; showSetup(true); toast('이 기기에서 토큰을 지웠어요'); });
+  $('tokenClear').addEventListener('click', () => { clearToken(); token = ''; clearTimeout(pollTimer); run = null; posts = []; $('tokenInput').value = ''; showSetup(true); toast('이 기기에서 토큰을 지웠어요'); });
 
   renderTiles();
   token = loadToken();
