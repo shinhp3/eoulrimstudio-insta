@@ -94,10 +94,11 @@ python3 tools/progress.py finish                                  # 실행 끝 (
 
 ### 1. 준비
 
+0. 예약 작업은 이 파일을 읽기 전에 `python3 tools/check.py`를 먼저 실행해요. `NO_WORK`(종료 코드 10)면 이 파일을 읽지 않고 바로 끝내요. 할 일은 `uploaded`·`rewrite`·`accepted` 게시물, 게시 시간이 지난 `scheduled` 게시물, 7일 넘은 추천 시간 데이터예요.
 1. 저장소를 받아요 (이미 있으면 `git pull`).
 2. `guide/brand-tone.md`와 `guide/business.json`을 읽어요. 제작 담당·검수 담당에게도 두 파일을 읽으라고 지시해요.
 3. `posts/*/post.json`을 모두 읽고 처리할 게시물이 있는지 봐요.
-4. `uploaded`, `rewrite`, `accepted`, `scheduled` 게시물이 하나도 없으면 아무것도 기록하지 말고 끝내요.
+4. 처리할 게시물이 하나도 없고 추천 시간 데이터도 최신이면 아무것도 기록하지 말고 끝내요.
 5. 있으면 `python3 tools/progress.py start`로 실행을 시작해요.
 
 ### 2. `uploaded` 처리: 사진 가공과 캡션 작성
