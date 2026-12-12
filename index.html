@@ -496,8 +496,8 @@
     <h2>GitHub 토큰 입력</h2>
     <p>insta-control 토큰을 넣어 주세요. 이 기기의 브라우저에만 저장되고, GitHub에 요청할 때만 쓰여요.</p>
     <label class="field"><span>토큰 <small id="tokenHint"></small></span><input type="password" id="tokenInput" placeholder="github_pat_" autocomplete="off" spellcheck="false"></label>
-    <label class="field"><span>Claude 열 주소 <small>비워 두면 새 대화로 열려요</small></span><input type="text" id="claudeUrlInput" placeholder="https://claude.ai/project/... 또는 https://claude.ai/chat/..." autocomplete="off" spellcheck="false"></label>
-    <p class="hint">Claude에서 "어울림 인스타" 프로젝트를 만들고 그 주소를 넣으면, 처리용 대화가 프로젝트 안에만 쌓여서 메인 대화 목록이 깨끗하게 유지돼요.</p>
+    <label class="field"><span>Claude 열 주소 <small>비워 두면 기본 처리용 프로젝트로 열려요</small></span><input type="text" id="claudeUrlInput" placeholder="https://claude.ai/project/... 또는 https://claude.ai/chat/..." autocomplete="off" spellcheck="false"></label>
+    <p class="hint">기본값은 어울림 인스타 처리용 프로젝트예요. 이 기기에서만 다른 곳으로 열고 싶을 때만 주소를 넣으세요.</p>
     <div class="row">
       <button class="btn accent" id="tokenSave">연결하기</button>
       <button class="btn quiet hidden" id="tokenCancel">취소</button>
@@ -794,7 +794,7 @@
       copyRequest();
       if (cw && !cw.closed) {
         cw.location.href = claudeLink();
-        toast(loadClaudeUrl() ? '올렸어요. Claude가 열렸어요. 입력칸이 비어 있으면 붙여넣기 후 보내 주세요' : '올렸어요. 열린 Claude에서 보내기만 누르면 처리가 시작돼요', 5000);
+        toast('올렸어요. Claude가 열렸어요. 입력칸이 비어 있으면 붙여넣기(요청 문구를 복사해 뒀어요) 후 보내 주세요', 6000);
       } else {
         toast('올렸어요. 팝업이 막혀서 Claude를 못 열었어요. 진행 중 탭의 Claude에서 처리하기를 눌러 주세요', 6000);
       }
@@ -1376,10 +1376,11 @@
   // ---------- 지금 처리하기 바로가기 (Claude가 메시지가 입력된 채로 열림, 보내기만 누르면 됨) ----------
   const RUN_NOW_MSG = '어울림 인스타 처리해 줘. GitHub 저장소 shinhp3/eoulrimstudio-insta를 연결해서 python3 tools/check.py로 할 일을 확인하고, 할 일이 있으면 CLAUDE.md의 실행 절차대로 처리해 줘.';
   const CLAUDE_URL_KEY = 'eoulrim_insta_claude_url';
+  const DEFAULT_CLAUDE_URL = 'https://claude.ai/code/project/chan_01BPV5b8N8Z2pBEqeuCCHZQW';  // 어울림 인스타 처리용 프로젝트
   function loadClaudeUrl() { try { return localStorage.getItem(CLAUDE_URL_KEY) || ''; } catch { return ''; } }
   function saveClaudeUrl(v) { try { v ? localStorage.setItem(CLAUDE_URL_KEY, v) : localStorage.removeItem(CLAUDE_URL_KEY); } catch {} }
   function claudeLink() {
-    let base = loadClaudeUrl().trim() || 'https://claude.ai/new';
+    let base = loadClaudeUrl().trim() || DEFAULT_CLAUDE_URL;
     try {
       const u = new URL(base);
       if (!/(^|\.)claude\.ai$/.test(u.hostname)) throw 0;
@@ -1394,12 +1395,12 @@
   function openClaudeNow() {
     copyRequest();
     const w = window.open(claudeLink(), '_blank', 'noopener');
-    toast(loadClaudeUrl() ? 'Claude를 열었어요. 입력칸이 비어 있으면 붙여넣기(요청 문구를 복사해 뒀어요) 후 보내 주세요' : 'Claude를 열었어요. 보내기만 누르면 처리가 시작돼요', 5000);
+    toast('Claude를 열었어요. 입력칸이 비어 있으면 붙여넣기(요청 문구를 복사해 뒀어요) 후 보내 주세요', 5000);
     return w;
   }
   function runNowHTML(reason) {
     return `<div class="runnow">
-      <div><b>Claude에게 처리 요청하기</b><span>${esc(reason)} 버튼을 누르면 Claude 웹이 요청이 입력된 채로 열려요. 보내기만 누르면 바로 시작하고, 이 탭에서 과정을 볼 수 있어요.</span></div>
+      <div><b>Claude에게 처리 요청하기</b><span>${esc(reason)} 버튼을 누르면 처리용 프로젝트가 열려요. 요청 문구가 입력돼 있지 않으면 붙여넣기(자동으로 복사돼요) 후 보내면 돼요. 과정은 이 탭에서 볼 수 있어요.</span></div>
       <div class="rn-btns"><button class="btn accent small" data-open-claude type="button">Claude에서 처리하기</button></div>
     </div>`;
   }
