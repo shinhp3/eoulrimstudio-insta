@@ -27,7 +27,17 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CUR = os.path.join(ROOT, "runs", "current.json")
 HIST = os.path.join(ROOT, "runs", "history.json")
 KST = timezone(timedelta(hours=9))
-RUN_INTERVAL_MIN = 60
+RUN_MINUTE = 17          # 예약 작업 실행 분
+RUN_HOURS = range(8, 22)  # 8시~21시 (서울 시간)
+
+
+def next_run(after):
+    t = after.replace(minute=RUN_MINUTE, second=0, microsecond=0)
+    if t <= after:
+        t += timedelta(hours=1)
+    while t.hour not in RUN_HOURS:
+        t += timedelta(hours=1)
+    return t
 
 PIPELINES = {
     "caption": [  # uploaded / rewrite
@@ -183,8 +193,7 @@ def cmd_finish(a):
     fin = now()
     run["state"] = "failed" if a.failed else "done"
     run["finishedAt"] = fin
-    started = datetime.fromisoformat(run["startedAt"])
-    run["nextRunAt"] = (started + timedelta(minutes=RUN_INTERVAL_MIN)).isoformat(timespec="seconds")
+    run["nextRunAt"] = next_run(datetime.now(KST)).isoformat(timespec="seconds")
     done = sum(1 for l in run["lanes"] if l["kind"] != "check" and l["state"] == "done")
     err = sum(1 for l in run["lanes"] if l["state"] == "error")
     summary = f"완료 {done}건" + (f", 실패 {err}건" if err else "")
