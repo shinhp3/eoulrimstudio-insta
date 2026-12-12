@@ -528,7 +528,7 @@
     <!-- 지침 -->
     <section id="view-guide" class="hidden">
       <div class="guide">
-        <p class="lead">여기 적은 내용을 Claude가 캡션을 쓸 때마다 읽어요. 저장하면 다음 실행부터 반영돼요. 저장소가 공개라서 누구나 볼 수 있으니 개인 연락처 같은 건 적지 마세요.</p>
+        <p class="lead">여기 적은 내용을 Claude가 캡션을 쓸 때마다 읽어요. 저장하면 다음 처리부터 반영돼요. 저장소가 공개라서 누구나 볼 수 있으니 개인 연락처 같은 건 적지 마세요.</p>
         <h2>사업 정보</h2>
         <label class="field"><span>공방 이름</span><input type="text" data-biz="name"></label>
         <label class="field"><span>한 줄 소개</span><textarea data-biz="intro" rows="2"></textarea></label>
@@ -778,7 +778,7 @@
       $('productInput').value = ''; $('memoInput').value = ''; $('whenInput').value = '';
       st.textContent = '';
       posts.unshift(post);
-      toast('올렸어요. 1시간 안에 캡션이 만들어져요');
+      toast('올렸어요. 진행 중 탭에서 Claude에게 처리를 요청해 주세요', 4000);
       setTab('progress');
     } catch (e) {
       st.textContent = '';
@@ -845,19 +845,19 @@
           <label class="field"><span>어떻게 바꿀까요?</span><input type="text" data-rwnote="${p.id}" placeholder="더 짧게, 용량 정보 넣기"></label>
           <div class="actions-row"><button class="btn solid" data-act="rewrite" data-id="${p.id}">다시 쓰기 요청</button></div>
         </div>
-        <p class="info">수락하면 1시간 안에 Metricool에 예약돼요. 정한 시간이 그보다 이르면 가장 가까운 좋은 시간으로 잡아요.</p>`;
+        <p class="info">수락하고 Claude에게 처리를 요청하면 Metricool에 예약돼요.</p>`;
     } else if (p.status === 'rewrite') {
       body = `${p.rewriteNote ? `<p class="info">요청한 내용: <strong>${esc(p.rewriteNote)}</strong></p>` : ''}
         ${p.caption ? `<div class="captiontext">${esc(p.caption)}</div>` : ''}
-        <p class="info">다음 실행 때 Claude가 캡션을 다시 써서 컨펌 대기로 올려요.</p>
+        <p class="info">Claude에게 처리를 요청하면 캡션을 다시 써서 컨펌 대기로 올려요.</p>
         <div class="actions-row"><span class="spacer"></span><button class="btn" data-act="cancelRewrite" data-id="${p.id}" title="원래 캡션 그대로 컨펌 대기로 돌아가요">취소</button></div>`;
     } else if (p.status === 'uploaded') {
-      body = `<p class="info">다음 실행 때 Claude가 캡션을 써서 컨펌 대기로 올려요.</p>
+      body = `<p class="info">Claude에게 처리를 요청하면 캡션을 써서 컨펌 대기로 올려요.</p>
         <div class="actions-row"><span class="spacer"></span><button class="btn" data-act="cancelUpload" data-id="${p.id}" title="올린 사진과 기록을 지워요">취소</button></div>`;
     } else if (p.status === 'accepted') {
       body = `<div class="captiontext">${esc(p.caption)}</div>
         <p class="info">게시 시간 <strong>${p.publishAt ? fmt(p.publishAt) : '반응이 좋은 시간으로 자동'}</strong></p>
-        <p class="info">1시간 안에 Metricool에 예약돼요.</p>
+        <p class="info">Claude에게 처리를 요청하면 Metricool에 예약돼요.</p>
         <div class="actions-row"><span class="spacer"></span><button class="btn" data-act="unaccept" data-id="${p.id}" title="컨펌 대기로 돌아가요">취소</button></div>`;
     } else if (p.status === 'scheduled') {
       body = `<div class="captiontext">${esc(p.caption)}</div>
@@ -902,13 +902,13 @@
   function runHTML() {
     if (!run) {
       return `<section class="run"><div class="run-head"><h2>처리 과정</h2><span class="idle">기록 없음</span></div>
-        <p class="runempty">예약 작업이 실행되면 게시물마다 어떤 담당이 어느 단계를 처리하는지 여기에 실시간으로 보여요.</p></section>`;
+        <p class="runempty">Claude에게 처리를 요청하면 게시물마다 어떤 담당이 어느 단계를 처리하는지 여기에 실시간으로 보여요.</p></section>`;
     }
     const running = run.state === 'running';
     const lanes = run.lanes || [];
     const head = running
       ? `<div class="run-head"><div><h2>지금 처리 중</h2><div class="when">${hm(run.startedAt)}에 시작해서 ${since(run.startedAt)} · 담당 ${lanes.filter(l => l.state === 'working').length}명 작업 중</div></div><span class="live">실시간</span></div>`
-      : `<div class="run-head"><div><h2>다음 실행 기다리는 중</h2><div class="when">${run.nextRunAt ? `다음 실행 ${hm(run.nextRunAt)}쯤` : ''}${run.nextRunAt ? ', ' : ''}마지막 실행 ${hm(run.startedAt)} ${esc(run.summary || '')}</div></div><span class="idle">${run.state === 'failed' ? '마지막 실행 실패' : '대기'}</span></div>`;
+      : `<div class="run-head"><div><h2>처리 대기 중</h2><div class="when">마지막 처리 ${hm(run.startedAt)} ${esc(run.summary || '')}</div></div><span class="idle">${run.state === 'failed' ? '마지막 실행 실패' : '대기'}</span></div>`;
     const laneBlock = lanes.length ? `<div class="lanes">${lanes.map(l => laneHTML(l, running)).join('')}</div>` : '';
     const log = (run.log || []).slice().reverse();
     const logBlock = log.length ? `<details class="runlog"${running ? ' open' : ''}><summary>작업 기록</summary><ol>${log.map(x => `<li><time>${hm(x.at)}</time><span>${esc(x.msg)}</span></li>`).join('')}</ol></details>` : '';
@@ -947,7 +947,7 @@
   function warnText(id, val) {
     if (!val) return '';
     const d = new Date(val + ':00+09:00');
-    if (d - Date.now() < 60 * 60000) return '1시간 안이라 가장 가까운 좋은 시간으로 잡혀요';
+    if (d - Date.now() < 20 * 60000) return '20분 안이라 가장 가까운 좋은 시간으로 잡혀요';
     const n = sameDayCount(id, val);
     return n ? `같은 날 다른 게시물 ${n}건이 있어요` : '';
   }
@@ -1302,7 +1302,7 @@
     }
     mobileDetail = false;
     render();
-    toast(failed.length ? `${ok}건 수락함. 수락하지 못한 게시물: ${failed.join(', ')}` : `${ok}건 수락했어요. 1시간 안에 예약돼요`, failed.length ? 6000 : 3000);
+    toast(failed.length ? `${ok}건 수락함. 수락하지 못한 게시물: ${failed.join(', ')}` : `${ok}건 수락했어요. Claude에게 처리를 요청하면 예약돼요`, failed.length ? 6000 : 3000);
   }
 
 
@@ -1337,18 +1337,18 @@
       await putFile('guide/business.json', utf8ToB64(JSON.stringify(biz, null, 2) + '\n'), 'page: 사업 정보 수정', b && b.sha);
       if (!t || t.text !== tone) await putFile('guide/brand-tone.md', utf8ToB64(tone), 'page: 캡션 지침 수정', t && t.sha);
       await loadGuide();
-      toast('지침을 저장했어요. 다음 실행부터 반영돼요');
+      toast('지침을 저장했어요. 다음 처리부터 반영돼요');
     } catch (e) { toast(e.message, 4500); }
     finally { btn.disabled = false; }
   }
 
 
   // ---------- 지금 처리하기 바로가기 (Claude가 메시지가 입력된 채로 열림, 보내기만 누르면 됨) ----------
-  const RUN_NOW_MSG = '"어울림 인스타 자동 처리" 예약 작업을 지금 바로 실행해 줘.';
+  const RUN_NOW_MSG = '어울림 인스타 처리해 줘. GitHub 저장소 shinhp3/eoulrimstudio-insta를 연결해서 python3 tools/check.py로 할 일을 확인하고, 할 일이 있으면 CLAUDE.md의 실행 절차대로 처리해 줘.';
   function runNowHTML(reason) {
     const q = encodeURIComponent(RUN_NOW_MSG);
     return `<div class="runnow">
-      <div><b>1시간 기다리지 않고 지금 처리하기</b><span>${esc(reason)} 버튼을 누르면 Claude가 요청이 입력된 채로 열려요. 보내기만 누르면 1~2분 안에 시작해요.</span></div>
+      <div><b>Claude에게 처리 요청하기</b><span>${esc(reason)} 버튼을 누르면 Claude가 요청이 입력된 채로 열려요. 보내기만 누르면 바로 시작하고, 이 탭에서 과정을 볼 수 있어요.</span></div>
       <div class="rn-btns">
         <a class="btn accent small" href="claude://claude.ai/new?q=${q}">Claude 앱에서 열기</a>
         <a class="btn small" href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener">웹에서 열기</a>
@@ -1380,7 +1380,7 @@
     const top = currentTab === 'progress' ? ((reason && !(run && run.state === 'running')) ? runNowHTML(reason) : '') + runHTML() : '';
     if (!items.length) {
       const msg = {
-        draft: '컨펌할 게시물이 없어요. 사진을 올리면 1시간 안에 여기에 캡션과 함께 나타나요.',
+        draft: '컨펌할 게시물이 없어요. 사진을 올리고 Claude에게 처리를 요청하면 여기에 캡션과 함께 나타나요.',
         progress: '처리를 기다리는 게시물이 없어요.',
         done: '예약되거나 게시된 게시물이 아직 없어요.',
         other: '제외하거나 오류가 난 게시물이 없어요.',
@@ -1432,7 +1432,7 @@
         const when = whenEl.value;
         next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption, publishAt: when || '', status: 'accepted', error: '' }), '수락');
         delete unsavedCaps[id]; delete unsavedWhen[id]; checked.delete(id); mobileDetail = false;
-        toast('수락했어요. 1시간 안에 예약돼요');
+        toast('수락했어요. 진행 중 탭에서 Claude에게 처리를 요청하면 예약돼요', 4000);
       } else if (action === 'saveAll') {
         next = await saveAll(id);
         toast('저장했어요');
@@ -1445,7 +1445,7 @@
       } else if (action === 'rewrite') {
         const note = card.querySelector(`[data-rwnote="${id}"]`).value.trim();
         next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { status: 'rewrite', rewriteNote: note }), '다시 쓰기 요청');
-        toast('다시 쓰기를 요청했어요. 진행 중 탭에서 지금 처리하기를 누르면 바로 시작해요', 4000);
+        toast('다시 쓰기를 요청했어요. 진행 중 탭에서 Claude에게 처리를 요청해 주세요', 4000);
       } else if (action === 'exclude') {
         next = await updatePost(id, p => ['scheduled', 'published'].includes(p.status) ? null : Object.assign(p, { status: 'excluded' }), '제외');
         toast('제외했어요');
@@ -1480,7 +1480,7 @@
           else p.status = (p.images && p.images.length && p.caption) ? 'draft' : 'uploaded';
           p.error = ''; return p;
         }, action === 'retry' ? '다시 시도' : '되살리기');
-        toast(next.status === 'draft' ? '컨펌 대기로 돌렸어요' : '1시간 안에 다시 처리해요');
+        toast(next.status === 'draft' ? '컨펌 대기로 돌렸어요' : '처리를 요청하면 다시 처리해요');
       }
       if (next) replaceLocal(next);
     } catch (e) {

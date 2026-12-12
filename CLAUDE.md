@@ -1,6 +1,6 @@
 # eoulrimstudio-insta 자동화 규칙
 
-이 저장소는 어울림 스튜디오 인스타그램 게시물을 관리해요. 사람은 컨트롤 페이지(`index.html`, GitHub Pages)에서 사진을 올리고 컨펌해요. Claude는 예약 작업으로 이 저장소를 주기적으로 처리해요. 실행할 때마다 아래 절차를 그대로 따르세요.
+이 저장소는 어울림 스튜디오 인스타그램 게시물을 관리해요. 사람은 컨트롤 페이지(`index.html`, GitHub Pages)에서 사진을 올리고 컨펌해요. 사람이 Claude 채팅에서 처리를 요청하면(컨트롤 페이지의 'Claude에게 처리 요청하기' 버튼), Claude가 이 저장소를 연결해 처리해요. 실행할 때마다 아래 절차를 그대로 따르세요.
 
 ## 기본 정보
 
@@ -95,7 +95,7 @@ python3 tools/progress.py finish                                  # 실행 끝 (
 
 ### 1. 준비
 
-0. 예약 작업은 이 파일을 읽기 전에 `python3 tools/check.py`를 먼저 실행해요. `NO_WORK`(종료 코드 10)면 이 파일을 읽지 않고 바로 끝내요. 할 일은 `uploaded`·`rewrite`·`accepted` 게시물, 게시 시간이 지난 `scheduled` 게시물, 7일 넘은 추천 시간 데이터예요.
+0. 이 파일을 읽기 전에 `python3 tools/check.py`를 먼저 실행해요. `NO_WORK`(종료 코드 10)면 이 파일을 읽지 않고 "처리할 게시물이 없어요"라고 답하고 끝내요. 할 일은 `uploaded`·`rewrite`·`accepted` 게시물, 게시 시간이 지난 `scheduled` 게시물, 7일 넘은 추천 시간 데이터예요.
 1. 저장소를 받아요 (이미 있으면 `git pull`).
 2. `guide/brand-tone.md`와 `guide/business.json`을 읽어요. 제작 담당·검수 담당에게도 두 파일을 읽으라고 지시해요.
 3. `posts/*/post.json`을 모두 읽고 처리할 게시물이 있는지 봐요.
