@@ -1,0 +1,25 @@
+{
+  "id": "20261212-215152-oe87",
+  "createdAt": "2026-12-12T12:51:54.189Z",
+  "updatedAt": "2026-12-12T12:51:54.189Z",
+  "product": "테스트",
+  "memo": "테스트",
+  "preferredAt": "",
+  "originals": [
+    "posts/20261212-215152-oe87/src-1.jpg"
+  ],
+  "images": [],
+  "caption": "",
+  "rewriteNote": "",
+  "publishAt": "",
+  "status": "uploaded",
+  "metricool": null,
+  "error": "",
+  "log": [
+    {
+      "at": "2026-12-12T12:51:54.189Z",
+      "by": "page",
+      "msg": "업로드"
+    }
+  ]
+}
