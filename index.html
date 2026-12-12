@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>어울림 인스타 컨트롤</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f5f6f8">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
 <style>
   :root {
@@ -301,6 +301,147 @@
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
   .setup .err { margin-top: 16px; }
   @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+
+  /* ===== 테마: 밝은 회색 배경 + 흰 카드 + 파란 포인트 ===== */
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --black: #191f28;      /* 본문 글자 */
+    --grey: #6b7684;
+    --line: #e5e8eb;
+    --fill: #f2f4f6;
+    --accent: #3182f6;
+    --accent-hover: #1b64da;
+    --accent-soft: #e8f3ff;
+    --green: #03a65f; --green-soft: #e5f8ef;
+    --amber: #e08600; --amber-soft: #fff4e0;
+    --red: #e42939; --red-soft: #ffebee;
+    --violet: #6d4ae0; --violet-soft: #efeaff;
+    --radius: 12px;
+  }
+  html, body { background: var(--bg); color: var(--black); }
+  .top h1 { font-weight: 700; }
+  .brand { color: var(--grey); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* 탭 */
+  nav.tabs { border-bottom: 1px solid var(--line); }
+  nav.tabs button.on { color: var(--black); border-bottom-color: var(--accent); }
+  nav.tabs sup { color: var(--accent); }
+  nav.tabs .dot { background: var(--green); }
+
+  /* 버튼 */
+  .btn { border: 1px solid #d1d6db; border-radius: 8px; background: var(--surface); color: var(--black); }
+  .btn:hover { background: var(--fill); }
+  .btn.solid { background: var(--black); border-color: var(--black); color: #fff; }
+  .btn.solid:hover { background: #333d4b; }
+  .btn.accent { background: var(--accent); border-color: var(--accent); }
+  .btn.accent:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.accent:disabled { background: #d1d6db; border-color: #d1d6db; }
+  .btn.quiet { border-color: var(--line); color: var(--grey); }
+  .btn.quiet:hover { color: var(--red); border-color: var(--red); background: var(--surface); }
+  #newBtn { background: var(--accent); border-color: var(--accent); }
+  #newBtn:hover, #newBtn.on { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+  /* 입력 */
+  input[type=text], input[type=password], input[type=datetime-local], textarea { border-color: #d1d6db; border-radius: 8px; background: var(--surface); }
+  input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  /* 카드로 감싸는 영역 */
+  .setup, .compose, .run, .guide, .post, .empty { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .setup { padding: 28px; margin-top: 8px; }
+  .compose { padding: 24px; margin-top: 20px; }
+  .run { padding: 22px; margin-top: 20px; border-bottom: 1px solid var(--line); }
+  .guide { padding: 8px 24px 0; margin-top: 20px; }
+  .post { padding: 22px; margin-top: 14px; border-bottom: 1px solid var(--line); }
+  .post:last-child { border-bottom: 1px solid var(--line); }
+  .empty { margin-top: 20px; }
+  @media (max-width: 819px) { .post .feed { margin: 0 -22px; } }
+  .guide h2 { border-bottom: 1px solid var(--line); }
+  .guide-bar { background: var(--surface); border-top: 1px solid var(--line); margin: 24px -24px 0; padding: 14px 24px; border-radius: 0 0 var(--radius) var(--radius); }
+
+  /* 컨펌 대기: 목록 + 세부 */
+  .md { gap: 16px; padding-top: 20px; }
+  @media (min-width: 900px) {
+    .md { gap: 20px; }
+    .mlist { border-right: 0; padding-right: 0; }
+    .mdetail { padding-left: 0; }
+  }
+  .mlist, .dpane { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .mlist { padding: 18px 16px; }
+  .dpane { padding: 22px 24px 26px; }
+  .mrows { border-top: 1px solid var(--line); }
+  .mrow { border-bottom: 1px solid var(--line); border-radius: 0; }
+  .mrow:hover { background: var(--fill); }
+  .mrow.on { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .mrow.on .mtext b, .mrow.on .mtext small { color: var(--black); }
+  .mrow.on .mtext span { color: var(--grey); }
+  .mrow.on .mtext small { color: var(--accent); }
+  .mpick img, .mpick .ph { border-radius: 6px; }
+  .mtext .wflag { color: var(--amber); border-color: var(--amber); background: var(--amber-soft); border-radius: 4px; }
+  .dschedule { border-bottom: 1px solid var(--line); }
+
+  /* 상태 태그 */
+  .tag { border: 0; border-radius: 6px; padding: 3px 9px; background: var(--fill); color: var(--grey); }
+  .tag.act { background: var(--accent-soft); color: var(--accent); }
+  .tag.dim { background: var(--fill); color: var(--grey); }
+  .post[id] .tag { }
+  .tag.s-uploaded, .tag.s-rewrite { background: var(--amber-soft); color: var(--amber); }
+  .tag.s-accepted { background: var(--violet-soft); color: var(--violet); }
+  .tag.s-scheduled { background: var(--green-soft); color: var(--green); }
+  .tag.s-error { background: var(--red-soft); color: var(--red); }
+
+  /* 메모, 경고, 오류 */
+  .memo { border-left: 3px solid var(--line); color: #4e5968; }
+  .pwarns { border: 0; border-left: 4px solid var(--amber); background: var(--amber-soft); border-radius: 8px; }
+  .pwarns b { color: var(--amber); }
+  .err { background: var(--red-soft); color: #b0222f; border-radius: 8px; }
+  .pwarn { color: var(--amber); }
+
+  /* 사진 업로드 타일, 사진 편집 */
+  .tile { border-radius: 8px; }
+  .tile .rm { background: rgba(25,31,40,.75); }
+  .tile.add { border: 1.5px dashed #c4cad1; border-radius: 8px; }
+  .tile.add:hover, .tile.add.over { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .tile.add b { color: var(--accent); }
+  .itile { border-radius: 8px; overflow: hidden; }
+  .itile button:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+  .itile .itop button:hover:not(:disabled) { background: var(--red-soft); color: var(--red); }
+  .itile.add { border-radius: 8px; border-color: #c4cad1; }
+  .itile.add:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .itile.add b { color: var(--accent); }
+
+  /* 인스타 미리보기 */
+  .ig { border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+  .ig-av { background: var(--black); }
+
+  /* 사진 슬라이드 */
+  .slides { border-radius: 8px; }
+  .ig .slides { border-radius: 0; }
+  .dots button.on, .dots i.on { background: var(--accent); }
+
+  /* 실시간 진행 */
+  .live { color: var(--green); }
+  .live::before { background: var(--green); }
+  .lane { border-radius: 10px; background: var(--surface); }
+  .lane.working { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .lane.error { border-color: var(--red); background: var(--red-soft); }
+  .lthumb { border-radius: 6px; }
+  .lagent { color: var(--accent); }
+  .track li.done::before, .track li.active::before, .track li.skip::before { background: var(--accent); }
+  .track li.error::before { background: var(--red); }
+  .track li.done i { background: var(--accent); border-color: var(--accent); }
+  .track li.active i { border-color: var(--accent); }
+  .track li.active i::after { border-color: var(--accent); }
+  .track li.error i { background: var(--red); border-color: var(--red); }
+  .track li.active { color: var(--accent); }
+
+  /* 추천 시간 */
+  .pick { border-color: #d1d6db; }
+  .pick:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* 토스트 */
+  #toast { background: #191f28; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 </style>
 </head>
 <body>
@@ -627,7 +768,7 @@
   }
 
   function cardHTML(p) {
-    const tag = `<span class="tag ${TAG_STYLE[p.status] || ''}">${STATUS_LABEL[p.status] || p.status}</span>`;
+    const tag = `<span class="tag s-${p.status} ${TAG_STYLE[p.status] || ''}">${STATUS_LABEL[p.status] || p.status}</span>`;
     const head = `<div class="head"><div><h3>${esc(p.product)}</h3><div class="when">${fmt(p.createdAt)}에 올림</div></div>${tag}</div>`;
     const memo = p.memo ? `<div class="memo"><b>메모</b>${esc(p.memo)}</div>` : '';
     let body = '';
