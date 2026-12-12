@@ -17,6 +17,8 @@
 
 - `src-1.jpg`, `src-2.jpg` …: 원본 사진 (컨트롤 페이지가 올림, 순서 = 게시 순서)
 - `ig-1.jpg`, `ig-2.jpg` …: 인스타용 4:5 사진 (Claude가 만듦)
+- `src-add-*.jpg`, `ig-add-*.jpg`: 컨펌 대기 화면에서 사람이 추가한 사진 (페이지가 가운데 기준 4:5로 잘라 올림). 다시 가공하지 말고 그대로 써요.
+- `images`의 순서는 사람이 바꿀 수 있어요. 등록할 때 항상 `images` 순서를 따라요.
 - `post.json`: 상태 기록. 필드:
   - `id`, `createdAt`, `updatedAt`, `product`(제품명), `memo`, `preferredAt`(업로드 때 정한 희망 시간, `YYYY-MM-DDTHH:mm` 서울 시간, 빈 값 가능)
   - `originals`, `images`: 사진 경로 목록
@@ -116,7 +118,7 @@ python3 tools/progress.py finish                                  # 실행 끝 (
 
 1. 게시 시간을 정해요.
    - `publishAt`이 지금부터 20분 이후면 그 시간을 써요.
-   - 비어 있거나 이미 지났거나 20분 안이면, `getBestTimeToPostByNetwork`(instagram)로 앞으로 3일 안에서 가장 좋은 시간을 골라요. 이미 `scheduled`인 다른 게시물과 3시간 이상 떨어지게 해요.
+   - 비어 있거나 이미 지났거나 20분 안이면, `data/best-times.json`(없거나 오래됐으면 `getBestTimeToPostByNetwork`)으로 앞으로 3일 안에서 가장 좋은 시간을 골라요. 이미 `scheduled`인 다른 게시물과 3시간 이상 떨어지게 해요.
 2. 이미지 주소가 열리는지 확인해요. Pages 주소를 우선 쓰고, 안 되면 raw 주소를 써요.
 3. `createScheduledPost`로 등록해요.
    - `blogId`: `8350716`
@@ -137,6 +139,14 @@ python3 tools/progress.py finish                                  # 실행 끝 (
 2. `scheduled` 게시물 중 `publishAt`이 지났고 예약 목록에 더 이상 없으면 `status: "published"`로 바꿔요.
 3. `publishAt`이 지나지 않았는데 예약 목록에 없으면 Metricool에서 취소된 거예요. `status: "error"`, `retryStatus: "accepted"`, `error: "Metricool에서 예약이 사라졌어요. 다시 시도하면 새로 등록해요."`로 바꿔요.
 4. 바뀐 게 있으면 커밋하고 push해요.
+
+### 7-1. 추천 시간 데이터 갱신
+
+`data/best-times.json`의 `updatedAt`이 7일보다 오래됐으면 갱신해요. 컨트롤 페이지가 이 파일로 게시 시간을 추천해요.
+
+1. `getBestTimeToPostByNetwork`(brandId `8350716`, instagram, `Asia/Seoul`, 오늘부터 7일)를 불러요.
+2. 결과를 `{"updatedAt", "source", "note", "byDay": {"1": [0시~23시 값 24개], ..., "7": [...]}}` 형태로 저장해요. (`dayOfWeek` 1=월 … 7=일)
+3. 커밋하고 push해요.
 
 ### 8. 끝내기
 

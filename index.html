@@ -206,6 +206,59 @@
     .prow .pctl { grid-column: auto; }
     .prow .pwarn { grid-column: 4; }
   }
+
+  .prow .ptoggle { display: contents; cursor: pointer; }
+  .prow .ptext { cursor: pointer; }
+  .prow .pthumb { cursor: pointer; }
+  .prow .ptext b::after { content: "펼치기"; margin-left: 8px; font-size: 12px; font-weight: 500; color: var(--grey); }
+  .prow.open .ptext b::after { content: "접기"; }
+  .prow.open { background: linear-gradient(var(--fill), var(--fill)) no-repeat 0 0 / 100% 0; }
+  .pdetail { grid-column: 1 / -1; display: none; padding: 16px 0 6px; }
+  .prow.open .pdetail { display: grid; grid-template-columns: 1fr; gap: 0 32px; }
+  @media (min-width: 820px) { .prow.open .pdetail { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); } }
+  .pdetail .detail { padding-top: 16px; }
+  @media (min-width: 820px) { .pdetail .detail { padding-top: 0; } .pdetail .feed { margin: 0; } }
+  .pdetail .memo { margin-top: 0; }
+  .pdetail .field:first-child { margin-top: 0; }
+  .picks { grid-column: 2 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  @media (min-width: 820px) { .picks { grid-column: 4; } }
+  .picks small { font-size: 12px; color: var(--grey); margin-right: 2px; }
+  .pick { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .pick:hover { border-color: var(--black); }
+  .pick.best { border-color: var(--black); font-weight: 700; }
+  .pick.on { background: var(--black); color: var(--white); border-color: var(--black); }
+
+  /* 인스타 미리보기 */
+  .ig { max-width: 380px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--white); }
+  .ig-top { display: flex; align-items: center; gap: 9px; padding: 10px 12px; font-size: 13.5px; }
+  .ig-av { width: 30px; height: 30px; border-radius: 50%; background: var(--black); color: var(--white); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; box-shadow: 0 0 0 2px var(--white), 0 0 0 3px var(--black); }
+  .ig-top b { flex: 1; }
+  .ig-top .more { letter-spacing: 1px; font-weight: 700; }
+  .ig .slides img { aspect-ratio: 4 / 5; }
+  .ig-bar { position: relative; display: flex; align-items: center; gap: 14px; padding: 10px 12px 4px; }
+  .ig-bar svg { width: 24px; height: 24px; fill: none; stroke: var(--black); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  .ig-bar .save { margin-left: auto; }
+  .ig-bar .dots { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -30%); padding: 0; }
+  .ig-cap { padding: 4px 12px 0; font-size: 14px; line-height: 1.5; }
+  .ig-cap .txt { white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+  .ig-cap .txt b { margin-right: 5px; }
+  .ig-cap button { background: none; border: 0; padding: 0; color: var(--grey); cursor: pointer; font-size: 14px; }
+  .ig-time { padding: 6px 12px 12px; font-size: 11px; color: var(--grey); }
+  /* 사진 편집 */
+  .imgedit { margin-top: 14px; max-width: 380px; }
+  .imgedit h4 { margin: 0 0 8px; font-size: 13px; }
+  .imgedit h4 small { font-weight: 400; color: var(--grey); margin-left: 6px; }
+  .istrip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .itile { position: relative; aspect-ratio: 4 / 5; background: var(--fill); }
+  .itile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .itile .no { position: absolute; left: 4px; top: 4px; font-size: 10px; font-weight: 700; background: var(--white); padding: 0 5px; border-radius: 2px; }
+  .itile .ops { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 3px; }
+  .itile .ops button { width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(0,0,0,.75); color: var(--white); cursor: pointer; font-size: 13px; line-height: 24px; padding: 0; }
+  .itile .ops button:disabled { opacity: .25; cursor: default; }
+  .itile.add { border: 1px dashed #9a9a9a; background: var(--white); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-size: 12px; color: var(--grey); gap: 2px; }
+  .itile.add b { font-size: 22px; font-weight: 300; color: var(--black); line-height: 1; }
+  .itile.add:hover { border-color: var(--black); }
+  .imgedit .busy { font-size: 12px; color: var(--grey); margin-top: 6px; min-height: 1.5em; }
   .plan-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
   .plan-bar .sel { font-size: 13px; color: var(--grey); margin-right: auto; }
   .booked { margin-top: 22px; }
@@ -302,6 +355,9 @@
   let currentTab = 'draft';
   let pendingFiles = [];
   let run = null;
+  let bestTimes = null;
+  const openRows = new Set();
+  const unsavedCaps = {};
   let pollTimer = null;
 
   const $ = (id) => document.getElementById(id);
@@ -638,40 +694,241 @@
     const n = sameDayCount(id, val);
     return n ? `같은 날 다른 게시물 ${n}건이 있어요` : '';
   }
+  // 좋은 시간 추천 (data/best-times.json: 요일별 24시간 반응 값)
+  const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  function kstParts(ms) {
+    const d = new Date(ms + 9 * 3600e3);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours(), dow: d.getUTCDay() };
+  }
+  function kstMs(y, m, d, h) { return Date.UTC(y, m, d, h - 9); }
+  function toInputVal(ms) { return new Date(ms + 9 * 3600e3).toISOString().slice(0, 16); }
+  function valToMs(v) { return v ? new Date(v.length === 16 ? v + ':00+09:00' : v).getTime() : NaN; }
+  function pickLabel(ms) {
+    const k = kstParts(ms);
+    const ap = k.h < 12 ? '오전' : '오후'; const h12 = k.h % 12 || 12;
+    return `${k.m + 1}/${k.d}(${DOW[k.dow]}) ${ap} ${h12}시`;
+  }
+  function takenTimes(exceptId, extra = []) {
+    const out = [...extra];
+    for (const p of posts) {
+      if (p.id === exceptId || !['draft', 'accepted', 'scheduled'].includes(p.status)) continue;
+      const inp = document.querySelector(`[data-lwhen="${p.id}"]`);
+      const v = inp ? inp.value : (p.publishAt || '');
+      const ms = valToMs(v); if (!isNaN(ms)) out.push(ms);
+    }
+    return out;
+  }
+  function suggest(exceptId, n = 3, extra = []) {
+    if (!bestTimes || !bestTimes.byDay) return [];
+    const taken = takenTimes(exceptId, extra);
+    const start = Date.now() + 90 * 60000;
+    const s0 = kstParts(start);
+    const cands = [];
+    for (let day = 0; day < 8; day++) {
+      for (let h = 7; h <= 22; h++) {
+        const ms = kstMs(s0.y, s0.m, s0.d + day, h);
+        if (ms < start) continue;
+        const dow = kstParts(ms).dow; const key = String(dow === 0 ? 7 : dow);
+        const v = (bestTimes.byDay[key] || [])[h] || 0;
+        if (taken.some(t => Math.abs(t - ms) < 3 * 3600e3)) continue;
+        cands.push({ ms, v, day: kstParts(ms).d });
+      }
+    }
+    cands.sort((a, b) => b.v - a.v || a.ms - b.ms);
+    const picked = [];
+    for (const c of cands) { if (picked.length >= n) break; if (!picked.some(x => x.day === c.day)) picked.push(c); }
+    return picked.sort((a, b) => b.v - a.v);
+  }
+  function picksHTML(id, val) {
+    const list = suggest(id);
+    if (!list.length) return '';
+    return `<small>추천</small>${list.map((c, i) => {
+      const v = toInputVal(c.ms);
+      return `<button class="pick${i === 0 ? ' best' : ''}${v === val ? ' on' : ''}" data-pick="${id}" data-v="${v}" title="${i === 0 ? '이번 주 가장 반응이 좋은 빈 시간' : ''}">${pickLabel(c.ms)}</button>`;
+    }).join('')}`;
+  }
+  // 인스타처럼 접힌 상태에서는 첫 줄만, 뒤에 '… 더 보기'
+  function igCaption(w) {
+    const full = w.dataset.full || '';
+    const t = w.querySelector('[data-igcap]'), b = w.querySelector('[data-igmore]');
+    const first = full.split('\n')[0];
+    const short = first.length > 40 ? first.slice(0, 40) : first;
+    const needMore = full.trim() !== short.trim();
+    if (w.classList.contains('full') || !needMore) { t.textContent = full; b.textContent = '접기'; b.hidden = !needMore; }
+    else { t.textContent = short + '…'; b.textContent = '더 보기'; b.hidden = false; }
+  }
+  function fitMore() { document.querySelectorAll('[data-igwrap]').forEach(igCaption); }
+  function refreshPicks() {
+    document.querySelectorAll('[data-picks]').forEach(el => {
+      const id = el.dataset.picks; const inp = document.querySelector(`[data-lwhen="${id}"]`);
+      el.innerHTML = picksHTML(id, inp ? inp.value : '');
+    });
+    document.querySelectorAll('[data-lwarn]').forEach(w => {
+      const inp = document.querySelector(`[data-lwhen="${w.dataset.lwarn}"]`);
+      if (inp) w.textContent = warnText(w.dataset.lwarn, inp.value);
+    });
+  }
+
+
+  const ICON = {
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.3 3.1 4.8 6.5 4.8c2 0 3.3 1.1 4 2.3.7-1.2 2-2.3 4-2.3 3.4 0 5.2 3.5 3.7 6.6C19 15.6 12 20 12 20z"/></svg>',
+    chat: '<svg viewBox="0 0 24 24"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.5-4.6A8.4 8.4 0 1 1 20.5 11.6z"/></svg>',
+    send: '<svg viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5 21 3z"/></svg>',
+    save: '<svg viewBox="0 0 24 24"><path d="M18.5 21 12 15.8 5.5 21V4.5A1.5 1.5 0 0 1 7 3h10a1.5 1.5 0 0 1 1.5 1.5V21z"/></svg>',
+  };
+  function igPreviewHTML(p, caption) {
+    const imgs = (p.images && p.images.length ? p.images : p.originals) || [];
+    const many = imgs.length > 1;
+    const when = p.publishAt || p.preferredAt;
+    return `<div class="ig" aria-label="인스타 미리보기">
+      <div class="ig-top"><span class="ig-av">어</span><b>eoulrimstudio</b><span class="more">···</span></div>
+      <div class="slidebox">
+        <div class="slides" data-slides="${p.id}">${imgs.map((s, i) => `<img src="${imgSrc(s)}" alt="${esc(p.product)} 사진 ${i + 1}">`).join('')}</div>
+        ${many ? `<span class="pager" data-pager="${p.id}">1/${imgs.length}</span>
+        <button class="nav prev" data-go="${p.id}" data-dir="-1" aria-label="이전 사진" hidden>‹</button>
+        <button class="nav next" data-go="${p.id}" data-dir="1" aria-label="다음 사진">›</button>` : ''}
+      </div>
+      <div class="ig-bar">${ICON.heart}${ICON.chat}${ICON.send}
+        ${many ? `<div class="dots" data-dots="${p.id}">${imgs.map((_, i) => `<button class="${i ? '' : 'on'}" data-goto="${p.id}" data-i="${i}" aria-label="${i + 1}번째 사진"></button>`).join('')}</div>` : ''}
+        <span class="save">${ICON.save}</span></div>
+      <div class="ig-cap" data-igwrap="${p.id}" data-full="${esc(caption)}"><div class="txt"><b>eoulrimstudio</b><span data-igcap="${p.id}"></span> <button data-igmore="${p.id}">더 보기</button></div></div>
+      <div class="ig-time" data-igtime="${p.id}">${when ? fmt(when) + ' 게시 예정' : '게시 시간 미정'}</div>
+    </div>`;
+  }
+  function imgEditHTML(p) {
+    const imgs = p.images || [];
+    const tiles = imgs.map((s, i) => `<div class="itile"><img src="${imgSrc(s)}" alt=""><span class="no">${i + 1}</span>
+      <div class="ops">
+        <button data-imgmove="${p.id}" data-i="${i}" data-dir="-1" aria-label="앞으로" ${i === 0 ? 'disabled' : ''}>‹</button>
+        <button data-imgrm="${p.id}" data-i="${i}" aria-label="빼기" ${imgs.length <= 1 ? 'disabled' : ''}>×</button>
+        <button data-imgmove="${p.id}" data-i="${i}" data-dir="1" aria-label="뒤로" ${i === imgs.length - 1 ? 'disabled' : ''}>›</button>
+      </div></div>`);
+    if (imgs.length < MAX_FILES) tiles.push(`<button class="itile add" data-imgadd="${p.id}" type="button"><b>+</b>추가</button>`);
+    return `<div class="imgedit"><h4>사진 편집 <small>‹ › 순서 바꾸기, × 빼기. 추가한 사진은 가운데 기준 4:5로 잘려요</small></h4>
+      <div class="istrip">${tiles.join('')}</div><div class="busy" data-imgbusy="${p.id}"></div></div>`;
+  }
+  // 브라우저에서 4:5 (1080x1350) 가운데 자르기
+  async function cropTo45(file) {
+    const { img, url } = await loadImage(file);
+    const W = 1080, H = 1350, r = W / H;
+    const w = img.naturalWidth, h = img.naturalHeight;
+    let cw = w, ch = h; if (w / h > r) cw = Math.round(h * r); else ch = Math.round(w / r);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, W, H);
+    URL.revokeObjectURL(url);
+    return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('사진을 변환하지 못했어요')), 'image/jpeg', 0.9));
+  }
+  let imgAddTarget = null;
+  const imgInput = document.createElement('input');
+  imgInput.type = 'file'; imgInput.accept = 'image/*'; imgInput.multiple = true; imgInput.className = 'hidden';
+  document.body.appendChild(imgInput);
+  imgInput.addEventListener('change', async () => {
+    const id = imgAddTarget; const files = [...imgInput.files]; imgInput.value = '';
+    if (!id || !files.length) return;
+    const p0 = posts.find(p => p.id === id);
+    const room = MAX_FILES - (p0.images || []).length;
+    if (files.length > room) toast(`사진은 ${MAX_FILES}장까지라 ${room}장만 추가해요`);
+    const busy = document.querySelector(`[data-imgbusy="${id}"]`);
+    try {
+      const added = [], addedSrc = [];
+      const list = files.slice(0, room);
+      for (let i = 0; i < list.length; i++) {
+        if (busy) busy.textContent = `사진 추가하는 중 ${i + 1}/${list.length}`;
+        const tag = `${Date.now().toString(36)}${i}`;
+        const src = await resizeToJpeg(list[i]);
+        await putFile(`posts/${id}/src-add-${tag}.jpg`, await blobToB64(src), `page: 사진 추가 (${id})`);
+        const ig = await cropTo45(list[i]);
+        await putFile(`posts/${id}/ig-add-${tag}.jpg`, await blobToB64(ig), `page: 사진 추가 (${id})`);
+        added.push(`posts/${id}/ig-add-${tag}.jpg`); addedSrc.push(`posts/${id}/src-add-${tag}.jpg`);
+      }
+      const next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { images: [...(p.images || []), ...added], originals: [...(p.originals || []), ...addedSrc] }), `사진 ${added.length}장 추가`);
+      replaceLocal(next); toast(`사진 ${added.length}장을 추가했어요`);
+    } catch (e) { toast(e.message, 4500); if (busy) busy.textContent = ''; }
+  });
+  async function imageOp(id, fn, msg) {
+    const busy = document.querySelector(`[data-imgbusy="${id}"]`); if (busy) busy.textContent = '저장하는 중';
+    document.querySelectorAll(`[data-row="${id}"] .itile button`).forEach(b => b.disabled = true);
+    try {
+      const next = await updatePost(id, p => { if (p.status !== 'draft') return null; const imgs = [...(p.images || [])]; fn(imgs); p.images = imgs; return p; }, msg);
+      replaceLocal(next);
+    } catch (e) { toast(e.message, 4500); render(); }
+  }
+
+  function draftDetailHTML(p) {
+    const memo = p.memo ? `<div class="memo"><b>메모</b>${esc(p.memo)}</div>` : '';
+    const cap = unsavedCaps[p.id] ?? p.caption ?? '';
+    return `<div>${igPreviewHTML(p, cap)}${imgEditHTML(p)}</div>
+      <div class="detail">
+        ${memo}
+        <label class="field"><span>캡션 <small>고치면 미리보기에 바로 보여요</small></span><textarea class="caption" data-cap="${p.id}">${esc(cap)}</textarea></label>
+        <div class="counter" data-count="${p.id}">${cap.length} / 2200${unsavedCaps[p.id] !== undefined ? ' · 저장 안 됨' : ''}</div>
+        <div class="actions-row">
+          <button class="btn" data-act="saveCaption" data-id="${p.id}">캡션 저장</button>
+          <button class="btn" data-act="toggleRewrite" data-id="${p.id}">다시 쓰기</button>
+          <span class="spacer"></span>
+          <button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button>
+        </div>
+        <div class="rewritebox" data-rwbox="${p.id}">
+          <label class="field"><span>어떻게 바꿀까요?</span><input type="text" data-rwnote="${p.id}" placeholder="더 짧게, 용량 정보 넣기"></label>
+          <div class="actions-row"><button class="btn solid" data-act="rewrite" data-id="${p.id}">다시 쓰기 요청</button></div>
+        </div>
+        <p class="info">${fmt(p.createdAt)}에 올림. 수락하면 1시간 안에 Metricool에 예약돼요.</p>
+      </div>`;
+  }
+
   function planHTML(items) {
     const rows = items.map(p => {
       const imgs = (p.images && p.images.length ? p.images : p.originals) || [];
       const val = toLocalInput(p.publishAt || p.preferredAt);
       const first = (p.caption || '').split('\n').find(x => x.trim()) || '캡션 없음';
-      return `<div class="prow" data-row="${p.id}">
+      const open = openRows.has(p.id);
+      return `<div class="prow${open ? ' open' : ''}" data-row="${p.id}" id="post-${p.id}">
         <input type="checkbox" data-sel="${p.id}" aria-label="${esc(p.product)} 선택">
-        ${imgs[0] ? `<img class="pthumb" src="${imgSrc(imgs[0])}" alt="">` : '<div class="pthumb"></div>'}
-        <div class="ptext"><b>${esc(p.product)}</b><span>${esc(first)}</span></div>
+        ${imgs[0] ? `<img class="pthumb" data-toggle="${p.id}" src="${imgSrc(imgs[0])}" alt="">` : `<div class="pthumb" data-toggle="${p.id}"></div>`}
+        <div class="ptext" data-toggle="${p.id}" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(p.product)}</b><span>${esc(first)}</span></div>
         <div class="pctl">
           <input type="datetime-local" data-lwhen="${p.id}" value="${esc(val)}" aria-label="${esc(p.product)} 게시 시간">
-          <button class="btn" data-jump="${p.id}">캡션 보기</button>
           <button class="btn solid" data-act="accept" data-id="${p.id}">수락</button>
         </div>
-        <div class="pwarn" data-lwarn="${p.id}">${esc(warnText(p.id, val))}</div>
+        <div class="picks" data-picks="${p.id}"></div>
+        <div class="pwarn" data-lwarn="${p.id}"></div>
+        <div class="pdetail">${draftDetailHTML(p)}</div>
       </div>`;
     }).join('');
     const booked = posts.filter(p => ['accepted', 'scheduled'].includes(p.status))
-      .map(p => ({ p, t: p.publishAt ? new Date(p.publishAt.length === 16 ? p.publishAt + ':00+09:00' : p.publishAt) : null }))
+      .map(p => ({ p, t: p.publishAt ? valToMs(p.publishAt) : null }))
       .filter(x => !x.t || x.t > Date.now() - 3600e3)
       .sort((a, b) => (a.t || Infinity) - (b.t || Infinity));
     const bookedHTML = booked.length
       ? booked.map(({ p }) => `<li><time>${p.publishAt ? fmt(p.publishAt) : '시간 자동'}</time><span>${esc(p.product)}</span><span class="st">${STATUS_LABEL[p.status]}</span></li>`).join('')
       : '<li class="none">아직 잡힌 일정이 없어요.</li>';
+    const hint = bestTimes ? '추천 시간은 이 계정의 요일·시간대별 반응을 보고, 다른 게시물과 3시간 이상 떨어진 시간으로 골라요.' : '';
     return `<section class="plan">
-      <div class="plan-head"><div><h2>게시 일정</h2><p>날짜를 바꾸면 바로 저장돼요. 비워 두면 반응이 좋은 시간으로 잡아요.</p></div></div>
+      <div class="plan-head"><div><h2>게시 일정</h2><p>줄을 누르면 사진과 캡션이 펼쳐져요. 날짜를 바꾸면 바로 저장돼요. ${hint}</p></div></div>
       <div class="plan-list" style="margin-top:14px">${rows}</div>
       <div class="plan-bar">
         <span class="sel" id="selCount">선택한 게시물 없음</span>
+        ${bestTimes ? '<button class="btn" id="fillBest">빈 날짜를 추천 시간으로 채우기</button>' : ''}
         <button class="btn" id="selAll">전체 선택</button>
         <button class="btn solid" id="acceptSel" disabled>선택한 게시물 수락</button>
       </div>
       <div class="booked"><h3>이미 잡힌 일정</h3><ol>${bookedHTML}</ol></div>
     </section>`;
+  }
+  async function fillBest() {
+    const extra = [];
+    let n = 0;
+    for (const inp of document.querySelectorAll('[data-lwhen]')) {
+      if (inp.value) continue;
+      const id = inp.dataset.lwhen;
+      const [c] = suggest(id, 1, extra);
+      if (!c) continue;
+      const v = toInputVal(c.ms); inp.value = v; extra.push(c.ms); n++;
+      onRowDate(id, v);
+    }
+    refreshPicks();
+    toast(n ? `${n}건에 추천 시간을 넣었어요` : '날짜가 빈 게시물이 없어요');
   }
   function updateSel() {
     const n = document.querySelectorAll('[data-sel]:checked').length;
@@ -686,16 +943,14 @@
   function onRowDate(id, val) {
     const cardWhen = document.querySelector(`[data-when="${id}"]`); if (cardWhen) cardWhen.value = val;
     const rowWhen = document.querySelector(`[data-lwhen="${id}"]`); if (rowWhen && rowWhen.value !== val) rowWhen.value = val;
-    const w = document.querySelector(`[data-lwarn="${id}"]`); if (w) w.textContent = warnText(id, val);
+    refreshPicks();
+    const it = document.querySelector(`[data-igtime="${id}"]`); if (it) it.textContent = val ? fmt(val) + ' 게시 예정' : '게시 시간 미정';
     clearTimeout(dateTimers[id]);
     dateTimers[id] = setTimeout(async () => {
       try {
         const next = await updatePost(id, p => p.status !== 'draft' || (p.publishAt || '') === val ? null : Object.assign(p, { publishAt: val }), '게시 시간 변경');
         const i = posts.findIndex(p => p.id === id); if (i >= 0) posts[i] = next;
-        document.querySelectorAll('[data-lwarn]').forEach(w => {
-          const inp = document.querySelector(`[data-lwhen="${w.dataset.lwarn}"]`);
-          if (inp) w.textContent = warnText(w.dataset.lwarn, inp.value);
-        });
+        refreshPicks();
         toast(val ? `${fmt(val)}로 저장했어요` : '게시 시간을 비웠어요. 반응이 좋은 시간으로 잡아요');
       } catch (e) { toast(e.message, 4500); }
     }, 700);
@@ -717,6 +972,7 @@
       try {
         const next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption, publishAt: whenEl ? whenEl.value : (p.publishAt || ''), status: 'accepted', error: '' }), '수락');
         const i = posts.findIndex(p => p.id === id); if (i >= 0) posts[i] = next;
+        delete unsavedCaps[id]; openRows.delete(id);
         ok++;
       } catch (e) { failed.push(`${p0 ? p0.product : id}: ${e.message}`); }
     }
@@ -730,7 +986,7 @@
     if (currentTab === 'new') { list.innerHTML = ''; return; }
     const tab = TABS.find(t => t.key === currentTab);
     const items = posts.filter(p => tab.statuses.includes(p.status));
-    const top = currentTab === 'progress' ? runHTML() : (currentTab === 'draft' && items.length ? planHTML(items) : '');
+    const top = currentTab === 'progress' ? runHTML() : '';
     if (!items.length) {
       const msg = {
         draft: '컨펌할 게시물이 없어요. 사진을 올리면 1시간 안에 여기에 캡션과 함께 나타나요.',
@@ -741,11 +997,19 @@
       list.innerHTML = top + `<div class="empty"><p>${msg}</p>${currentTab === 'draft' ? '<button class="btn solid" data-tab="new">사진 올리기</button>' : ''}</div>`;
       return;
     }
+    if (currentTab === 'draft') { list.innerHTML = planHTML(items); refreshPicks(); fitMore(); return; }
     list.innerHTML = top + items.map(cardHTML).join('');
   }
-  function render() { renderTabs(); renderList(); $('newBtn').classList.toggle('on', currentTab === 'new'); }
+  function stashCaps() {
+    document.querySelectorAll('[data-cap]').forEach(t => {
+      const p = posts.find(x => x.id === t.dataset.cap);
+      if (p && t.value !== (p.caption || '')) unsavedCaps[p.id] = t.value; else if (p) delete unsavedCaps[p.id];
+    });
+  }
+  function render() { stashCaps(); renderTabs(); renderList(); $('newBtn').classList.toggle('on', currentTab === 'new'); }
   function setTab(k) { currentTab = k; render(); window.scrollTo({ top: 0 }); }
   function replaceLocal(next) {
+    stashCaps();
     const i = posts.findIndex(p => p.id === next.id);
     if (i >= 0) posts[i] = next; else posts.unshift(next);
     render();
@@ -754,8 +1018,8 @@
   // ---------- actions ----------
   async function act(action, id, btn) {
     const card = $(`post-${id}`);
-    const capEl = card && card.querySelector(`[data-cap="${id}"]`);
-    const whenEl = card && card.querySelector(`[data-when="${id}"]`);
+    const capEl = document.querySelector(`[data-cap="${id}"]`);
+    const whenEl = document.querySelector(`[data-lwhen="${id}"]`) || document.querySelector(`[data-when="${id}"]`);
     if (action === 'toggleRewrite') {
       const box = card.querySelector(`[data-rwbox="${id}"]`); box.classList.toggle('show');
       if (box.classList.contains('show')) box.querySelector('input').focus();
@@ -772,11 +1036,14 @@
         if (caption.length > 2200) throw new Error('캡션은 2200자까지 쓸 수 있어요');
         const when = whenEl.value;
         next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption, publishAt: when || '', status: 'accepted', error: '' }), '수락');
+        openRows.delete(id); delete unsavedCaps[id];
         toast('수락했어요. 1시간 안에 예약돼요');
       } else if (action === 'saveCaption') {
-        const caption = capEl.value.trim(); const when = whenEl.value;
-        next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption, publishAt: when || p.publishAt || '' }), '캡션 수정');
-        toast('수정을 저장했어요');
+        const caption = capEl.value.trim();
+        if (!caption) throw new Error('캡션이 비어 있어요');
+        next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption }), '캡션 수정');
+        delete unsavedCaps[id];
+        toast('캡션을 저장했어요');
       } else if (action === 'rewrite') {
         const note = card.querySelector(`[data-rwnote="${id}"]`).value.trim();
         next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { status: 'rewrite', rewriteNote: note }), '다시 쓰기 요청');
@@ -814,8 +1081,8 @@
   async function refresh(silent) {
     try {
       if (!silent) $('refreshBtn').disabled = true;
-      const [ps, r] = await Promise.all([loadPosts(), getJSON('runs/current.json').catch(() => null)]);
-      posts = ps; run = r ? r.data : null;
+      const [ps, r, bt] = await Promise.all([loadPosts(), getJSON('runs/current.json').catch(() => null), getJSON('data/best-times.json').catch(() => null)]);
+      posts = ps; run = r ? r.data : null; bestTimes = bt ? bt.data : null;
       render();
       schedulePoll();
     } catch (e) {
@@ -849,12 +1116,29 @@
     const rm = e.target.closest('[data-rm]');
     if (rm) { const i = +rm.dataset.rm; URL.revokeObjectURL(pendingFiles[i].preview); pendingFiles.splice(i, 1); renderTiles(); return; }
     if (e.target.closest('#acceptSel')) return acceptSelected();
+    if (e.target.closest('#fillBest')) return fillBest();
+    const more = e.target.closest('[data-igmore]');
+    if (more) { const w = document.querySelector(`[data-igwrap="${more.dataset.igmore}"]`); w.classList.toggle('full'); igCaption(w); return; }
+    const add = e.target.closest('[data-imgadd]'); if (add) { imgAddTarget = add.dataset.imgadd; imgInput.click(); return; }
+    const mv = e.target.closest('[data-imgmove]');
+    if (mv) { const i = +mv.dataset.i, d = +mv.dataset.dir; return imageOp(mv.dataset.imgmove, a => { [a[i], a[i + d]] = [a[i + d], a[i]]; }, '사진 순서 변경'); }
+    const rmi = e.target.closest('[data-imgrm]');
+    if (rmi) { const i = +rmi.dataset.i; return imageOp(rmi.dataset.imgrm, a => { if (a.length > 1) a.splice(i, 1); }, '사진 빼기'); }
+    const pick = e.target.closest('[data-pick]');
+    if (pick) { const inp = document.querySelector(`[data-lwhen="${pick.dataset.pick}"]`); if (inp) inp.value = pick.dataset.v; return onRowDate(pick.dataset.pick, pick.dataset.v); }
+    const tg = e.target.closest('[data-toggle]');
+    if (tg) {
+      const id = tg.dataset.toggle; const row = document.querySelector(`[data-row="${id}"]`);
+      const open = !row.classList.contains('open'); row.classList.toggle('open', open);
+      open ? openRows.add(id) : openRows.delete(id);
+      const t = row.querySelector('.ptext'); if (t) t.setAttribute('aria-expanded', open);
+      fitMore();
+      return;
+    }
     if (e.target.closest('#selAll')) {
       const boxes = [...document.querySelectorAll('[data-sel]')];
       const allOn = boxes.every(b => b.checked); boxes.forEach(b => b.checked = !allOn); updateSel(); return;
     }
-    const jump = e.target.closest('[data-jump]');
-    if (jump) { const c = $(`post-${jump.dataset.jump}`); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const go = e.target.closest('[data-go], [data-goto]');
     if (go) {
       const id = go.dataset.go || go.dataset.goto;
@@ -866,6 +1150,9 @@
     }
     const a = e.target.closest('[data-act]'); if (a) return act(a.dataset.act, a.dataset.id, a);
   });
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.ptext[data-toggle]')) { e.preventDefault(); e.target.click(); }
+  });
   document.addEventListener('change', (e) => {
     if (e.target.matches('[data-sel]')) return updateSel();
     const lw = e.target.closest('[data-lwhen]'); if (lw) return onRowDate(lw.dataset.lwhen, lw.value);
@@ -873,7 +1160,10 @@
   });
   document.addEventListener('input', (e) => {
     const cap = e.target.closest('[data-cap]');
-    if (cap) { const c = document.querySelector(`[data-count="${cap.dataset.cap}"]`); if (c) c.textContent = `${cap.value.length} / 2200`; }
+    if (cap) {
+      const c = document.querySelector(`[data-count="${cap.dataset.cap}"]`); if (c) c.textContent = `${cap.value.length} / 2200 · 저장 안 됨`;
+      const w = document.querySelector(`[data-igwrap="${cap.dataset.cap}"]`); if (w) { w.dataset.full = cap.value; igCaption(w); }
+    }
   });
   // 넘겨 보는 사진의 위치 표시
   document.addEventListener('scroll', (e) => {
