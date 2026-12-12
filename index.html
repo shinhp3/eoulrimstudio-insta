@@ -440,6 +440,9 @@
   .pick { border-color: #d1d6db; }
   .pick:hover { border-color: var(--accent); color: var(--accent); }
 
+  .btn.danger { color: var(--red); border-color: #f3c4c9; background: var(--surface); }
+  .btn.danger:hover { background: var(--red-soft); border-color: var(--red); }
+  .btn.danger[data-armed] { background: var(--red); border-color: var(--red); color: #fff; }
   /* 토스트 */
   #toast { background: #191f28; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 </style>
@@ -625,6 +628,30 @@
     }
     throw new Error('다른 작업과 겹쳤어요. 잠시 후 다시 눌러 주세요');
   }
+  // 게시물 삭제: post.json을 먼저 지워 목록에서 바로 빠지게 하고, 사진 파일을 지워요
+  const DELETABLE = ['uploaded', 'rewrite', 'draft', 'excluded', 'error', 'published'];
+  async function deletePost(id, onProgress) {
+    const cur = await getJSON(`posts/${id}/post.json`);
+    if (cur && !DELETABLE.includes(cur.data.status)) {
+      throw new Error(cur.data.status === 'scheduled' ? 'Metricool에 예약된 게시물이라 지울 수 없어요. Metricool에서 예약을 먼저 취소해 주세요.' : '수락된 게시물은 수락을 취소한 뒤 지울 수 있어요.');
+    }
+    const res = await gh(`contents/posts/${encodeURIComponent(id)}?ref=${BRANCH}&t=${Date.now()}`);
+    if (res.status === 404) return;
+    if (!res.ok) throw new Error(`파일 목록을 불러오지 못했어요 (${res.status})`);
+    const files = (await res.json()).filter(f => f.type === 'file');
+    files.sort((a, b) => (b.name === 'post.json') - (a.name === 'post.json'));
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (onProgress) onProgress(i + 1, files.length);
+      for (let k = 0; k < 4; k++) {
+        const r = await gh(`contents/${encodePath(f.path)}`, { method: 'DELETE', body: JSON.stringify({ message: `page: 게시물 삭제 (${id})`, sha: f.sha, branch: BRANCH }) });
+        if (r.ok || r.status === 404) break;
+        if ((r.status === 409 || r.status === 422) && k < 3) { await new Promise(x => setTimeout(x, 700 * (k + 1))); continue; }
+        throw new Error(`${i === 0 ? '삭제하지 못했어요' : '일부 사진을 지우지 못했어요'} (${r.status})`);
+      }
+    }
+  }
+
   async function checkToken() {
     const res = await gh('');
     if (res.status === 401) throw new Error('토큰이 맞지 않거나 만료됐어요. GitHub에서 새로 만들어 넣어 주세요.');
@@ -793,24 +820,26 @@
     } else if (p.status === 'uploaded' || p.status === 'rewrite') {
       body = `${p.status === 'rewrite' && p.rewriteNote ? `<p class="info">요청한 내용: <strong>${esc(p.rewriteNote)}</strong></p>` : ''}
         <p class="info">Claude가 1시간 안에 캡션을 써서 컨펌 대기로 올려요.</p>
-        <div class="actions-row"><span class="spacer"></span><button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button></div>`;
+        <div class="actions-row"><span class="spacer"></span><button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button><button class="btn danger" data-act="delete" data-id="${p.id}">삭제</button></div>`;
     } else if (p.status === 'accepted') {
       body = `<div class="captiontext">${esc(p.caption)}</div>
         <p class="info">게시 시간 <strong>${p.publishAt ? fmt(p.publishAt) : '반응이 좋은 시간으로 자동'}</strong></p>
         <p class="info">1시간 안에 Metricool에 예약돼요.</p>
-        <div class="actions-row"><button class="btn" data-act="unaccept" data-id="${p.id}">수락 취소</button></div>`;
+        <div class="actions-row"><button class="btn" data-act="unaccept" data-id="${p.id}">수락 취소</button></div>
+        <p class="info">지우려면 수락을 취소한 뒤 컨펌 대기에서 삭제해 주세요.</p>`;
     } else if (p.status === 'scheduled') {
       body = `<div class="captiontext">${esc(p.caption)}</div>
         <p class="info"><strong>${fmt(p.publishAt)}</strong>에 게시돼요.${p.metricool && p.metricool.plannerUrl ? ` <a href="${esc(p.metricool.plannerUrl)}" target="_blank" rel="noopener">Metricool에서 보기</a>` : ''}</p>
         <p class="info">예약한 뒤 고치거나 취소하려면 Metricool에서 해 주세요.</p>`;
     } else if (p.status === 'published') {
-      body = `<div class="captiontext">${esc(p.caption)}</div><p class="info">${fmt(p.publishAt)}에 게시됐어요.</p>`;
+      body = `<div class="captiontext">${esc(p.caption)}</div><p class="info">${fmt(p.publishAt)}에 게시됐어요.</p>
+        <div class="actions-row"><span class="spacer"></span><button class="btn danger" data-act="delete" data-id="${p.id}" title="인스타 게시물은 그대로 남고 여기 기록만 지워져요">기록 삭제</button></div>`;
     } else if (p.status === 'error') {
       body = `<div class="err"><b>처리하지 못했어요</b>${esc(p.error || '원인을 알 수 없어요. 다시 시도해 주세요.')}</div>
-        <div class="actions-row"><button class="btn solid" data-act="retry" data-id="${p.id}">다시 시도</button><span class="spacer"></span><button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button></div>`;
+        <div class="actions-row"><button class="btn solid" data-act="retry" data-id="${p.id}">다시 시도</button><span class="spacer"></span><button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button><button class="btn danger" data-act="delete" data-id="${p.id}">삭제</button></div>`;
     } else if (p.status === 'excluded') {
       body = `${p.caption ? `<div class="captiontext">${esc(p.caption)}</div>` : ''}
-        <div class="actions-row"><button class="btn" data-act="restore" data-id="${p.id}">되살리기</button></div>`;
+        <div class="actions-row"><button class="btn" data-act="restore" data-id="${p.id}">되살리기</button><span class="spacer"></span><button class="btn danger" data-act="delete" data-id="${p.id}">삭제</button></div>`;
     }
     return `<article class="post" id="post-${p.id}">
       <div>${feedHTML(p)}</div>
@@ -1108,12 +1137,13 @@
             <button class="btn" data-act="toggleRewrite" data-id="${p.id}">다시 쓰기</button>
             <span class="spacer"></span>
             <button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button>
+            <button class="btn danger" data-act="delete" data-id="${p.id}">삭제</button>
           </div>
           <div class="rewritebox" data-rwbox="${p.id}">
             <label class="field"><span>어떻게 바꿀까요?</span><input type="text" data-rwnote="${p.id}" placeholder="더 짧게, 용량 정보 넣기"></label>
             <div class="actions-row"><button class="btn solid" data-act="rewrite" data-id="${p.id}">다시 쓰기 요청</button></div>
           </div>
-          <p class="info">수락하면 1시간 안에 Metricool에 예약돼요.</p>
+          <p class="info">수락하면 1시간 안에 Metricool에 예약돼요. 제외는 보관함(제외·오류 탭)으로 옮기고, 삭제는 사진과 기록을 완전히 지워요.</p>
         </div>
       </div>
     </div>`;
@@ -1306,6 +1336,7 @@
       return;
     }
     if (action === 'exclude' && !confirmInline(btn)) return;
+    if (action === 'delete' && !confirmInline(btn, '한 번 더 누르면 삭제')) return;
     const buttons = card ? card.querySelectorAll('button') : [];
     buttons.forEach(b => b.disabled = true);
     try {
@@ -1331,6 +1362,15 @@
       } else if (action === 'exclude') {
         next = await updatePost(id, p => ['scheduled', 'published'].includes(p.status) ? null : Object.assign(p, { status: 'excluded' }), '제외');
         toast('제외했어요');
+      } else if (action === 'delete') {
+        const p0 = posts.find(p => p.id === id);
+        await deletePost(id, (i, n) => { btn.textContent = `삭제하는 중 ${i}/${n}`; });
+        posts = posts.filter(p => p.id !== id);
+        delete unsavedCaps[id]; checked.delete(id);
+        if (selectedId === id) { selectedId = null; mobileDetail = false; }
+        render();
+        toast(`${p0 ? p0.product : '게시물'}을 삭제했어요`);
+        return;
       } else if (action === 'unaccept') {
         next = await updatePost(id, p => p.status !== 'accepted' ? null : Object.assign(p, { status: 'draft' }), '수락 취소');
         toast('수락을 취소했어요');
@@ -1351,9 +1391,9 @@
     }
   }
   // 제외는 두 번 눌러야 실행 (실수 방지)
-  function confirmInline(btn) {
+  function confirmInline(btn, label = '한 번 더 누르면 제외') {
     if (btn.dataset.armed) return true;
-    btn.dataset.armed = '1'; const old = btn.textContent; btn.textContent = '한 번 더 누르면 제외';
+    btn.dataset.armed = '1'; const old = btn.textContent; btn.textContent = label;
     setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = old; } }, 3000);
     return false;
   }
