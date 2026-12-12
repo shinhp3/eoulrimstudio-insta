@@ -443,6 +443,15 @@
   .btn.danger { color: var(--red); border-color: #f3c4c9; background: var(--surface); }
   .btn.danger:hover { background: var(--red-soft); border-color: var(--red); }
   .btn.danger[data-armed] { background: var(--red); border-color: var(--red); color: #fff; }
+  .caphead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 20px 0 7px; }
+  .caphead > span { font-size: 13px; font-weight: 600; }
+  .caphead > span small { font-weight: 400; color: var(--grey); margin-left: 6px; font-size: 12px; }
+  .capfoot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; }
+  .capfoot .counter { margin-top: 0; }
+  .capfoot .textbtn { font-size: 13px; color: var(--accent); }
+  .capfoot .textbtn:hover { text-decoration: underline; color: var(--accent-hover); }
+  .dangerzone { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); align-items: center; }
+  .dangerzone .info { margin: 0; }
   /* 토스트 */
   #toast { background: #191f28; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 </style>
@@ -1131,20 +1140,22 @@
         <div class="detail">
           ${imgEditHTML(p)}
           ${memo}
-          <label class="field"><span>캡션 <small>고치면 미리보기에 바로 보여요</small></span><textarea class="caption" data-cap="${p.id}">${esc(cap)}</textarea></label>
-          <div class="counter" data-count="${p.id}">${cap.length} / 2200${unsavedCaps[p.id] !== undefined ? ' · 저장 안 됨' : ''}</div>
-          <div class="actions-row">
-            <button class="btn" data-act="saveCaption" data-id="${p.id}">캡션 저장</button>
-            <button class="btn" data-act="toggleRewrite" data-id="${p.id}">다시 쓰기</button>
-            <span class="spacer"></span>
-            <button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button>
-            <button class="btn danger" data-act="delete" data-id="${p.id}">삭제</button>
+          <div class="caphead"><span>캡션 <small>고치면 미리보기에 바로 보여요</small></span>
+            <button class="btn solid small" data-act="saveCaption" data-id="${p.id}" data-savebtn="${p.id}" ${unsavedCaps[p.id] !== undefined ? '' : 'disabled'}>저장</button></div>
+          <textarea class="caption" data-cap="${p.id}" aria-label="캡션">${esc(cap)}</textarea>
+          <div class="capfoot">
+            <button class="textbtn" data-act="toggleRewrite" data-id="${p.id}">Claude에게 다시 써 달라고 하기</button>
+            <span class="counter" data-count="${p.id}">${cap.length} / 2200${unsavedCaps[p.id] !== undefined ? ' · 저장 안 됨' : ''}</span>
           </div>
           <div class="rewritebox" data-rwbox="${p.id}">
             <label class="field"><span>어떻게 바꿀까요?</span><input type="text" data-rwnote="${p.id}" placeholder="더 짧게, 용량 정보 넣기"></label>
             <div class="actions-row"><button class="btn solid" data-act="rewrite" data-id="${p.id}">다시 쓰기 요청</button></div>
           </div>
-          <p class="info">수락하면 1시간 안에 Metricool에 예약돼요. 제외는 보관함(제외·오류 탭)으로 옮기고, 삭제는 사진과 기록을 완전히 지워요.</p>
+          <div class="actions-row dangerzone">
+            <span class="spacer"></span>
+            <button class="btn quiet small" data-act="exclude" data-id="${p.id}" title="게시하지 않고 제외·오류 탭에 보관해요. 나중에 되살릴 수 있어요">제외</button>
+            <button class="btn danger small" data-act="delete" data-id="${p.id}" title="사진과 기록을 완전히 지워요">삭제</button>
+          </div>
         </div>
       </div>
     </div>`;
@@ -1476,6 +1487,7 @@
     const cap = e.target.closest('[data-cap]');
     if (cap) {
       const c = document.querySelector(`[data-count="${cap.dataset.cap}"]`); if (c) c.textContent = `${cap.value.length} / 2200 · 저장 안 됨`;
+      const sb = document.querySelector(`[data-savebtn="${cap.dataset.cap}"]`); if (sb) sb.disabled = false;
       const w = document.querySelector(`[data-igwrap="${cap.dataset.cap}"]`); if (w) { w.dataset.full = cap.value; igCaption(w); }
     }
   });
