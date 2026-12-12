@@ -33,6 +33,8 @@ def main():
 
     img = ImageOps.exif_transpose(Image.open(a.src)).convert("RGB")
     w, h = img.size
+    if min(w, h) < 1080:
+        print(f"경고: 원본이 작아요 ({w}x{h}px). 짧은 쪽이 1080px보다 작아서 흐릿하게 보일 수 있어요")
 
     if a.mode == "pad":
         scale = min(W / w, H / h)

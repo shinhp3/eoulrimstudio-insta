@@ -246,6 +246,10 @@
   @media (min-width: 1100px) { .dbody .detail { padding-top: 0; } }
   .dbody .memo { margin-top: 0; margin-bottom: 4px; }
   .dbody .field:first-of-type { margin-top: 0; }
+  .pwarns { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--black); border-left-width: 4px; list-style: none; font-size: 13.5px; }
+  .pwarns b { display: block; font-size: 12px; margin-bottom: 4px; }
+  .pwarns li { padding: 1px 0; }
+  .mtext .wflag { font-size: 11px; font-weight: 700; margin-left: 6px; padding: 0 5px; border: 1px solid currentColor; border-radius: 2px; vertical-align: 1px; }
   /* 인스타 미리보기 */
   .ig { max-width: 380px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--white); }
   .ig-top { display: flex; align-items: center; gap: 9px; padding: 10px 12px; font-size: 13.5px; }
@@ -930,7 +934,7 @@
         <input type="checkbox" data-sel="${p.id}" ${checked.has(p.id) ? 'checked' : ''} aria-label="${esc(p.product)} 선택">
         <button class="mpick" data-select="${p.id}" type="button" aria-current="${p.id === selectedId}">
           ${imgs[0] ? `<img src="${imgSrc(imgs[0])}" alt="">` : '<span class="ph"></span>'}
-          <span class="mtext"><b>${esc(p.product)}</b><span>${esc(first)}</span><small data-rowtime="${p.id}">${esc(rowTime(p))}</small></span>
+          <span class="mtext"><b>${esc(p.product)}${(p.warnings && p.warnings.length) ? '<span class="wflag">사진 확인</span>' : ''}</b><span>${esc(first)}</span><small data-rowtime="${p.id}">${esc(rowTime(p))}</small></span>
         </button>
       </div>`;
     }).join('');
@@ -944,6 +948,7 @@
       <div class="dhead">
         <div><h3>${esc(p.product)}</h3><div class="when">${fmt(p.createdAt)}에 올림</div></div>
       </div>
+      ${(p.warnings && p.warnings.length) ? `<ul class="pwarns"><b>사진 확인이 필요해요</b>${p.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
       <div class="dschedule">
         <label class="field"><span>게시 시간 <small>바꾸면 바로 저장돼요</small></span>
           <div class="drow"><input type="datetime-local" data-lwhen="${p.id}" value="${esc(val)}"><button class="btn accent" data-act="accept" data-id="${p.id}">수락</button></div>
