@@ -1,0 +1,25 @@
+{
+  "id": "20261212-214705-j268",
+  "createdAt": "2026-12-12T12:47:06.428Z",
+  "updatedAt": "2026-12-12T12:47:06.428Z",
+  "product": "테스트",
+  "memo": "테스트니 아무 캡션",
+  "preferredAt": "",
+  "originals": [
+    "posts/20261212-214705-j268/src-1.jpg"
+  ],
+  "images": [],
+  "caption": "",
+  "rewriteNote": "",
+  "publishAt": "",
+  "status": "uploaded",
+  "metricool": null,
+  "error": "",
+  "log": [
+    {
+      "at": "2026-12-12T12:47:06.428Z",
+      "by": "page",
+      "msg": "업로드"
+    }
+  ]
+}
