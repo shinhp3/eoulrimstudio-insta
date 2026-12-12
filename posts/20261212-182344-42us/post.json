@@ -1,0 +1,26 @@
+{
+  "id": "20261212-182344-42us",
+  "createdAt": "2026-12-12T09:23:47.294Z",
+  "updatedAt": "2026-12-12T09:23:47.294Z",
+  "product": "테스트",
+  "memo": "테스트니깐 아무 캡션",
+  "preferredAt": "",
+  "originals": [
+    "posts/20261212-182344-42us/src-1.jpg",
+    "posts/20261212-182344-42us/src-2.jpg"
+  ],
+  "images": [],
+  "caption": "",
+  "rewriteNote": "",
+  "publishAt": "",
+  "status": "uploaded",
+  "metricool": null,
+  "error": "",
+  "log": [
+    {
+      "at": "2026-12-12T09:23:47.294Z",
+      "by": "page",
+      "msg": "업로드"
+    }
+  ]
+}
