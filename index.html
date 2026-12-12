@@ -103,6 +103,13 @@
   .slides img { flex: 0 0 100%; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; scroll-snap-align: start; display: block; }
   .pager { position: absolute; top: 12px; right: 12px; background: rgba(0,0,0,.72); color: var(--white); font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; }
   .dots { display: flex; justify-content: center; gap: 5px; padding: 10px 0 0; }
+  .nav { position: absolute; top: 50%; width: 34px; height: 34px; margin-top: -17px; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--black); cursor: pointer; font-size: 18px; line-height: 34px; padding: 0; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+  .nav.prev { left: 10px; } .nav.next { right: 10px; }
+  .nav[hidden] { display: none; }
+  .slidebox { position: relative; }
+  .dots button { width: 6px; height: 6px; border-radius: 50%; background: var(--line); border: 0; padding: 0; cursor: pointer; }
+  .dots button.on { background: var(--black); }
+  .dots { gap: 7px; }
   .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
   .dots i.on { background: var(--black); }
 
@@ -467,9 +474,13 @@
     const imgs = (p.images && p.images.length ? p.images : p.originals) || [];
     const many = imgs.length > 1;
     return `<div class="feed">
-      <div class="slides" data-slides="${p.id}">${imgs.map((s, i) => `<img loading="lazy" src="${imgSrc(s)}" alt="${esc(p.product)} 사진 ${i + 1}">`).join('')}</div>
-      ${many ? `<span class="pager" data-pager="${p.id}">1/${imgs.length}</span>` : ''}
-      ${many ? `<div class="dots" data-dots="${p.id}">${imgs.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+      <div class="slidebox">
+        <div class="slides" data-slides="${p.id}">${imgs.map((s, i) => `<img src="${imgSrc(s)}" alt="${esc(p.product)} 사진 ${i + 1}">`).join('')}</div>
+        ${many ? `<span class="pager" data-pager="${p.id}">1/${imgs.length}</span>
+        <button class="nav prev" data-go="${p.id}" data-dir="-1" aria-label="이전 사진" hidden>‹</button>
+        <button class="nav next" data-go="${p.id}" data-dir="1" aria-label="다음 사진">›</button>` : ''}
+      </div>
+      ${many ? `<div class="dots" data-dots="${p.id}">${imgs.map((_, i) => `<button class="${i ? '' : 'on'}" data-goto="${p.id}" data-i="${i}" aria-label="${i + 1}번째 사진"></button>`).join('')}</div>` : ''}
     </div>`;
   }
 
@@ -703,6 +714,15 @@
     if (e.target.closest('#addTile')) return $('fileInput').click();
     const rm = e.target.closest('[data-rm]');
     if (rm) { const i = +rm.dataset.rm; URL.revokeObjectURL(pendingFiles[i].preview); pendingFiles.splice(i, 1); renderTiles(); return; }
+    const go = e.target.closest('[data-go], [data-goto]');
+    if (go) {
+      const id = go.dataset.go || go.dataset.goto;
+      const el = document.querySelector(`[data-slides="${id}"]`); if (!el) return;
+      const cur = Math.round(el.scrollLeft / el.clientWidth);
+      const to = go.dataset.goto !== undefined ? +go.dataset.i : cur + +go.dataset.dir;
+      el.scrollTo({ left: to * el.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      return;
+    }
     const a = e.target.closest('[data-act]'); if (a) return act(a.dataset.act, a.dataset.id, a);
   });
   document.addEventListener('input', (e) => {
@@ -716,6 +736,10 @@
     const idx = Math.round(el.scrollLeft / el.clientWidth);
     const total = el.children.length;
     const pager = document.querySelector(`[data-pager="${id}"]`); if (pager) pager.textContent = `${idx + 1}/${total}`;
+    const box = el.parentElement;
+    const prev = box.querySelector('.nav.prev'), next = box.querySelector('.nav.next');
+    if (prev) prev.hidden = idx <= 0;
+    if (next) next.hidden = idx >= total - 1;
     const dots = document.querySelector(`[data-dots="${id}"]`);
     if (dots) [...dots.children].forEach((d, i) => d.classList.toggle('on', i === idx));
   }, true);
