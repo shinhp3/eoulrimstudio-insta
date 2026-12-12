@@ -471,6 +471,8 @@
   .change details { margin-top: 6px; }
   .change summary { cursor: pointer; font-size: 12.5px; color: var(--grey); }
   .change .prevcap { margin-top: 6px; padding: 10px 12px; background: var(--surface); border-radius: 6px; white-space: pre-wrap; color: #4e5968; line-height: 1.65; }
+  .setup .hint { font-size: 12.5px; color: var(--grey); margin: 6px 0 0; }
+  .setup .field small { font-weight: 400; color: var(--grey); margin-left: 6px; font-size: 12px; }
   /* 토스트 */
   #toast { background: #191f28; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 </style>
@@ -493,7 +495,9 @@
   <section class="setup hidden" id="setup">
     <h2>GitHub 토큰 입력</h2>
     <p>insta-control 토큰을 넣어 주세요. 이 기기의 브라우저에만 저장되고, GitHub에 요청할 때만 쓰여요.</p>
-    <label class="field"><span>토큰</span><input type="password" id="tokenInput" placeholder="github_pat_" autocomplete="off" spellcheck="false"></label>
+    <label class="field"><span>토큰 <small id="tokenHint"></small></span><input type="password" id="tokenInput" placeholder="github_pat_" autocomplete="off" spellcheck="false"></label>
+    <label class="field"><span>Claude 열 주소 <small>비워 두면 새 대화로 열려요</small></span><input type="text" id="claudeUrlInput" placeholder="https://claude.ai/project/... 또는 https://claude.ai/chat/..." autocomplete="off" spellcheck="false"></label>
+    <p class="hint">Claude에서 "어울림 인스타" 프로젝트를 만들고 그 주소를 넣으면, 처리용 대화가 프로젝트 안에만 쌓여서 메인 대화 목록이 깨끗하게 유지돼요.</p>
     <div class="row">
       <button class="btn accent" id="tokenSave">연결하기</button>
       <button class="btn quiet hidden" id="tokenCancel">취소</button>
@@ -518,7 +522,7 @@
           <label class="field"><span>제품명</span><input type="text" id="productInput" placeholder="청자 꽃잔"></label>
           <label class="field"><span>메모 <small>캡션에 넣을 내용</small></span><textarea id="memoInput" placeholder="이번 가마에서 색이 맑게 나왔어요. 120ml. 12월 20일 스토어 입고."></textarea></label>
           <label class="field"><span>게시 시간 <small>비워 두면 반응이 좋은 시간으로 잡아요</small></span><input type="datetime-local" id="whenInput"></label>
-          <div class="submit"><button class="btn accent wide" id="uploadBtn">올리기</button></div>
+          <div class="submit"><button class="btn accent wide" id="uploadBtn">올리고 Claude에서 처리하기</button></div>
           <div class="status" id="uploadStatus"></div>
         </div>
       </div>
@@ -756,6 +760,12 @@
     const btn = $('uploadBtn'); const st = $('uploadStatus');
     btn.disabled = true;
     const id = makeId();
+    // 클릭한 순간에 창을 열어 둬요 (업로드가 끝난 뒤에 열면 브라우저가 팝업으로 막아요)
+    let cw = null;
+    try {
+      cw = window.open('', '_blank');
+      if (cw) cw.document.write('<meta charset="utf-8"><title>어울림 인스타</title><p style="font:16px -apple-system,sans-serif;padding:32px;color:#333">사진을 올리는 중이에요. 다 올라가면 Claude가 열려요.</p>');
+    } catch { cw = null; }
     try {
       const originals = [];
       for (let i = 0; i < pendingFiles.length; i++) {
@@ -780,10 +790,17 @@
       $('productInput').value = ''; $('memoInput').value = ''; $('whenInput').value = '';
       st.textContent = '';
       posts.unshift(post);
-      toast('올렸어요. 진행 중 탭에서 Claude에게 처리를 요청해 주세요', 4000);
       setTab('progress');
+      copyRequest();
+      if (cw && !cw.closed) {
+        cw.location.href = claudeLink();
+        toast(loadClaudeUrl() ? '올렸어요. Claude가 열렸어요. 입력칸이 비어 있으면 붙여넣기 후 보내 주세요' : '올렸어요. 열린 Claude에서 보내기만 누르면 처리가 시작돼요', 5000);
+      } else {
+        toast('올렸어요. 팝업이 막혀서 Claude를 못 열었어요. 진행 중 탭의 Claude에서 처리하기를 눌러 주세요', 6000);
+      }
     } catch (e) {
       st.textContent = '';
+      if (cw && !cw.closed) cw.close();
       toast(e.message || '올리지 못했어요', 4500);
     } finally { btn.disabled = false; }
   }
@@ -1358,14 +1375,32 @@
 
   // ---------- 지금 처리하기 바로가기 (Claude가 메시지가 입력된 채로 열림, 보내기만 누르면 됨) ----------
   const RUN_NOW_MSG = '어울림 인스타 처리해 줘. GitHub 저장소 shinhp3/eoulrimstudio-insta를 연결해서 python3 tools/check.py로 할 일을 확인하고, 할 일이 있으면 CLAUDE.md의 실행 절차대로 처리해 줘.';
+  const CLAUDE_URL_KEY = 'eoulrim_insta_claude_url';
+  function loadClaudeUrl() { try { return localStorage.getItem(CLAUDE_URL_KEY) || ''; } catch { return ''; } }
+  function saveClaudeUrl(v) { try { v ? localStorage.setItem(CLAUDE_URL_KEY, v) : localStorage.removeItem(CLAUDE_URL_KEY); } catch {} }
+  function claudeLink() {
+    let base = loadClaudeUrl().trim() || 'https://claude.ai/new';
+    try {
+      const u = new URL(base);
+      if (!/(^|\.)claude\.ai$/.test(u.hostname)) throw 0;
+      u.searchParams.set('q', RUN_NOW_MSG);
+      return u.toString();
+    } catch { return 'https://claude.ai/new?q=' + encodeURIComponent(RUN_NOW_MSG); }
+  }
+  async function copyRequest() {
+    try { await navigator.clipboard.writeText(RUN_NOW_MSG); return true; } catch { return false; }
+  }
+  // 버튼을 누른 순간 창을 먼저 열어 둬야 팝업 차단에 안 걸려요
+  function openClaudeNow() {
+    copyRequest();
+    const w = window.open(claudeLink(), '_blank', 'noopener');
+    toast(loadClaudeUrl() ? 'Claude를 열었어요. 입력칸이 비어 있으면 붙여넣기(요청 문구를 복사해 뒀어요) 후 보내 주세요' : 'Claude를 열었어요. 보내기만 누르면 처리가 시작돼요', 5000);
+    return w;
+  }
   function runNowHTML(reason) {
-    const q = encodeURIComponent(RUN_NOW_MSG);
     return `<div class="runnow">
-      <div><b>Claude에게 처리 요청하기</b><span>${esc(reason)} 버튼을 누르면 Claude가 요청이 입력된 채로 열려요. 보내기만 누르면 바로 시작하고, 이 탭에서 과정을 볼 수 있어요.</span></div>
-      <div class="rn-btns">
-        <a class="btn accent small" href="claude://claude.ai/new?q=${q}">Claude 앱에서 열기</a>
-        <a class="btn small" href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener">웹에서 열기</a>
-      </div>
+      <div><b>Claude에게 처리 요청하기</b><span>${esc(reason)} 버튼을 누르면 Claude 웹이 요청이 입력된 채로 열려요. 보내기만 누르면 바로 시작하고, 이 탭에서 과정을 볼 수 있어요.</span></div>
+      <div class="rn-btns"><button class="btn accent small" data-open-claude type="button">Claude에서 처리하기</button></div>
     </div>`;
   }
   function pendingReason() {
@@ -1550,6 +1585,7 @@
     if (rm) { const i = +rm.dataset.rm; URL.revokeObjectURL(pendingFiles[i].preview); pendingFiles.splice(i, 1); renderTiles(); return; }
     if (e.target.closest('#acceptSel')) return acceptSelected();
     if (e.target.closest('#fillBest')) return fillBest();
+    if (e.target.closest('[data-open-claude]')) { openClaudeNow(); return; }
     const more = e.target.closest('[data-igmore]');
     if (more) { const w = document.querySelector(`[data-igwrap="${more.dataset.igmore}"]`); w.classList.toggle('full'); igCaption(w); return; }
     const add = e.target.closest('[data-imgadd]'); if (add) { imgAddTarget = add.dataset.imgadd; imgInput.click(); return; }
@@ -1618,11 +1654,15 @@
   $('guideSave').addEventListener('click', saveGuide);
   $('view-guide').addEventListener('input', () => { guideDirty = true; $('guideStamp').textContent = '저장 안 됨'; });
   $('refreshBtn').addEventListener('click', () => { if (currentTab === 'guide' && !guideDirty) loadGuide().catch(e => toast(e.message)); refresh(); });
-  $('settingsBtn').addEventListener('click', () => { $('tokenInput').value = ''; showSetup($('setup').classList.contains('hidden')); });
+  $('settingsBtn').addEventListener('click', () => { $('tokenInput').value = ''; $('claudeUrlInput').value = loadClaudeUrl(); $('tokenHint').textContent = token ? '이미 연결됨. 바꿀 때만 입력하세요' : ''; $('tokenSave').textContent = token ? '저장' : '연결하기'; showSetup($('setup').classList.contains('hidden')); });
   $('tokenCancel').addEventListener('click', () => showSetup(false));
   $('tokenInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('tokenSave').click(); });
   $('tokenSave').addEventListener('click', async () => {
     const v = $('tokenInput').value.trim();
+    const cu = $('claudeUrlInput').value.trim();
+    if (cu && !/^https:\/\/claude\.ai\//.test(cu)) return setupError('Claude 주소는 https://claude.ai/ 로 시작해야 해요.');
+    saveClaudeUrl(cu);
+    if (!v && token) { showSetup(false); toast('설정을 저장했어요'); return; }
     if (!v) return setupError('토큰을 넣어 주세요.');
     const prev = token; token = v; $('setupErr').classList.add('hidden');
     try {
