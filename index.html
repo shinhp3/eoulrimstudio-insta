@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>어울림 인스타 컨트롤</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --bg: #f6f3ee;
+    --card: #ffffff;
+    --ink: #2b2723;
+    --muted: #8a8279;
+    --line: #e6e0d7;
+    --accent: #5b6b4f;
+    --accent-ink: #ffffff;
+    --warn: #b5562d;
+    --soft: #efeae2;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    font-size: 15px; line-height: 1.55; -webkit-text-size-adjust: 100%; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px 80px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0 14px; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+  header .actions { display: flex; gap: 6px; }
+  .btn { border: 1px solid var(--line); background: var(--card); padding: 9px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: #cfc6b9; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .btn.danger { color: var(--warn); }
+  .btn.small { padding: 6px 10px; font-size: 13px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  nav.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; scrollbar-width: none; }
+  nav.tabs::-webkit-scrollbar { display: none; }
+  nav.tabs button { border: 1px solid var(--line); background: transparent; padding: 8px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap; color: var(--muted); }
+  nav.tabs button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  nav.tabs .count { display: inline-block; min-width: 18px; margin-left: 4px; font-size: 12px; font-weight: 700; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 16px; margin: 0 0 4px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  label.field { display: block; margin: 12px 0 0; }
+  label.field span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  input[type=text], input[type=password], input[type=datetime-local], textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; }
+  textarea { resize: vertical; min-height: 90px; }
+  textarea.caption { min-height: 180px; line-height: 1.7; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .row.end { justify-content: flex-end; }
+  .drop { border: 1.5px dashed #cfc6b9; border-radius: 12px; padding: 22px 12px; text-align: center; cursor: pointer; background: var(--soft); margin-top: 12px; }
+  .drop.over { border-color: var(--accent); }
+  .thumbs { display: flex; gap: 8px; overflow-x: auto; margin-top: 10px; }
+  .thumbs .t { position: relative; flex: 0 0 auto; }
+  .thumbs img { width: 84px; height: 105px; object-fit: cover; border-radius: 8px; display: block; background: var(--soft); }
+  .thumbs .t button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; cursor: pointer; font-size: 13px; line-height: 22px; padding: 0; }
+  .thumbs .t .n { position: absolute; left: 4px; bottom: 4px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; padding: 0 5px; border-radius: 4px; }
+  .gallery { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 10px -16px 0; padding: 0 16px; }
+  .gallery img { flex: 0 0 auto; width: min(78%, 360px); aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; background: var(--soft); scroll-snap-align: start; }
+  .gallery.single img { width: min(100%, 420px); }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--ink); }
+  .badge.uploaded, .badge.rewrite { background: #f3ecdc; color: #8a6a1f; }
+  .badge.draft { background: #e7ecf4; color: #3b5a87; }
+  .badge.accepted { background: #e6efe1; color: #46613a; }
+  .badge.scheduled { background: #dfece4; color: #2f6b49; }
+  .badge.published { background: #ebe8e3; color: #6b645b; }
+  .badge.error { background: #f6e3da; color: var(--warn); }
+  .badge.excluded { background: #eeeeee; color: #888; }
+  .meta { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .memo { margin-top: 8px; padding: 8px 10px; background: var(--soft); border-radius: 8px; font-size: 13px; white-space: pre-wrap; }
+  .captiontext { white-space: pre-wrap; margin-top: 10px; line-height: 1.7; }
+  .err { color: var(--warn); font-size: 13px; margin-top: 8px; white-space: pre-wrap; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .rewritebox { display: none; margin-top: 10px; }
+  .rewritebox.show { display: block; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; z-index: 10; }
+  #toast.show { opacity: 1; }
+  .counter { font-size: 12px; color: var(--muted); text-align: right; margin-top: 4px; }
+  a { color: var(--accent); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>어울림 인스타 컨트롤</h1>
+    <div class="actions">
+      <button class="btn small" id="refreshBtn" title="새로고침">새로고침</button>
+      <button class="btn small" id="settingsBtn" title="설정">설정</button>
+    </div>
+  </header>
+
+  <!-- 토큰 설정 -->
+  <section class="card hidden" id="setup">
+    <h2>처음 설정</h2>
+    <p class="muted">GitHub에서 만든 <b>insta-control</b> 토큰을 입력해 주세요. 토큰은 이 기기의 브라우저에만 저장돼요.</p>
+    <label class="field"><span>GitHub 토큰</span><input type="password" id="tokenInput" placeholder="github_pat_..." autocomplete="off"></label>
+    <div class="row end">
+      <button class="btn danger hidden" id="tokenClear">이 기기에서 토큰 지우기</button>
+      <button class="btn primary" id="tokenSave">저장하고 연결</button>
+    </div>
+    <div class="err" id="setupErr"></div>
+  </section>
+
+  <div id="app" class="hidden">
+    <nav class="tabs" id="tabs"></nav>
+
+    <!-- 새로 올리기 -->
+    <section id="view-new" class="hidden">
+      <div class="card">
+        <h2>새 게시물 올리기</h2>
+        <p class="muted">사진을 올리면 Claude가 1시간 안에 캡션을 써서 <b>컨펌 대기</b>로 올려요. 첫 번째 사진이 대표 사진이 됩니다.</p>
+        <div class="drop" id="drop">사진 선택 또는 여기로 끌어오기<br><span class="muted">여러 장이면 캐러셀로 올라가요 (최대 10장)</span></div>
+        <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+        <div class="thumbs" id="thumbs"></div>
+        <label class="field"><span>제품명 · 주제</span><input type="text" id="productInput" placeholder="예: 청자 꽃잔"></label>
+        <label class="field"><span>메모 (Claude가 캡션에 참고해요)</span><textarea id="memoInput" placeholder="예: 이번 가마에서 색이 맑게 나옴. 120ml. 스토어에 12/20 입고 예정"></textarea></label>
+        <label class="field"><span>희망 게시 시간 (비워 두면 반응 좋은 시간으로 잡아요)</span><input type="datetime-local" id="whenInput"></label>
+        <div class="row end"><button class="btn primary" id="uploadBtn">올리기</button></div>
+        <div class="note" id="uploadStatus"></div>
+      </div>
+    </section>
+
+    <section id="view-list"></section>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+  const OWNER = 'shinhp3';
+  const REPO = 'eoulrimstudio-insta';
+  const BRANCH = 'main';
+  const TOKEN_KEY = 'eoulrim_insta_token';
+  const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/`;
+  const MAX_EDGE = 2160;
+  const MAX_FILES = 10;
+
+  const STATUS_LABEL = {
+    uploaded: '캡션 작성 대기', rewrite: '다시 쓰는 중', draft: '컨펌 대기', accepted: '수락됨 · 등록 대기',
+    scheduled: '예약됨', published: '게시 완료', excluded: '제외', error: '오류'
+  };
+  const TABS = [
+    { key: 'new', label: '새로 올리기' },
+    { key: 'draft', label: '컨펌 대기', statuses: ['draft'] },
+    { key: 'progress', label: '진행 중', statuses: ['uploaded', 'rewrite', 'accepted'] },
+    { key: 'done', label: '예약 · 게시', statuses: ['scheduled', 'published'] },
+    { key: 'other', label: '제외 · 오류', statuses: ['error', 'excluded'] },
+  ];
+
+  let token = '';
+  let posts = [];
+  let currentTab = 'draft';
+  let pendingFiles = [];
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function toast(msg, ms = 2600) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms);
+  }
+
+  // ---------- storage ----------
+  function loadToken() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } }
+  function saveToken(v) { try { localStorage.setItem(TOKEN_KEY, v); return true; } catch { return false; } }
+  function clearToken() { try { localStorage.removeItem(TOKEN_KEY); } catch {} }
+
+  // ---------- base64 helpers ----------
+  function utf8ToB64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function b64ToUtf8(b64) {
+    const bin = atob(b64.replace(/\n/g, ''));
+    const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function blobToB64(blob) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+  }
+
+  // ---------- GitHub API ----------
+  async function gh(path, opts = {}) {
+    const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/${path}`, {
+      cache: 'no-store',
+      ...opts,
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {}) },
+    });
+    return res;
+  }
+  async function getJSON(path) {
+    const res = await gh(`contents/${encodePath(path)}?ref=${BRANCH}&t=${Date.now()}`);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`읽기 실패 (${res.status})`);
+    const j = await res.json();
+    return { sha: j.sha, data: JSON.parse(b64ToUtf8(j.content)) };
+  }
+  async function putFile(path, b64, message, sha) {
+    const body = { message, content: b64, branch: BRANCH };
+    if (sha) body.sha = sha;
+    const res = await gh(`contents/${encodePath(path)}`, { method: 'PUT', body: JSON.stringify(body) });
+    if (!res.ok) { const e = new Error(`저장 실패 (${res.status})`); e.status = res.status; throw e; }
+    return res.json();
+  }
+  function encodePath(p) { return p.split('/').map(encodeURIComponent).join('/'); }
+
+  async function updatePost(id, mutate, message) {
+    for (let i = 0; i < 4; i++) {
+      const cur = await getJSON(`posts/${id}/post.json`);
+      if (!cur) throw new Error('게시물을 찾을 수 없어요');
+      const next = mutate(structuredClone(cur.data));
+      if (!next) return cur.data;
+      next.updatedAt = new Date().toISOString();
+      next.log = [...(next.log || []), { at: next.updatedAt, by: 'page', msg: message }];
+      try {
+        await putFile(`posts/${id}/post.json`, utf8ToB64(JSON.stringify(next, null, 2) + '\n'), `page: ${message} (${id})`, cur.sha);
+        return next;
+      } catch (e) {
+        if (e.status === 409 || e.status === 422) { await new Promise(r => setTimeout(r, 600 * (i + 1))); continue; }
+        throw e;
+      }
+    }
+    throw new Error('다른 작업과 겹쳤어요. 잠시 후 다시 시도해 주세요');
+  }
+
+  async function checkToken() {
+    const res = await gh('');
+    if (res.status === 401) throw new Error('토큰이 올바르지 않거나 만료됐어요.');
+    if (res.status === 404) throw new Error('저장소에 접근할 수 없어요. 토큰의 Repository access에 eoulrimstudio-insta가 있는지 확인해 주세요.');
+    if (!res.ok) throw new Error(`연결 실패 (${res.status})`);
+    const j = await res.json();
+    if (j.permissions && !j.permissions.push) throw new Error('토큰에 쓰기 권한이 없어요. Contents를 Read and write로 설정해 주세요.');
+  }
+
+  async function loadPosts() {
+    const res = await gh(`contents/posts?ref=${BRANCH}&t=${Date.now()}`);
+    if (res.status === 404) return [];
+    if (!res.ok) throw new Error(`목록을 불러오지 못했어요 (${res.status})`);
+    const dirs = (await res.json()).filter(x => x.type === 'dir').map(x => x.name);
+    const out = [];
+    const queue = [...dirs];
+    async function worker() {
+      while (queue.length) {
+        const name = queue.shift();
+        try { const p = await getJSON(`posts/${name}/post.json`); if (p) out.push(p.data); } catch (e) { console.warn(name, e); }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(6, dirs.length) }, worker));
+    out.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    return out;
+  }
+
+  // ---------- image resize ----------
+  function loadImage(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => res({ img, url });
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error(`${file.name}: 이 형식은 열 수 없어요 (HEIC라면 JPG로 바꿔 주세요)`)); };
+      img.src = url;
+    });
+  }
+  async function resizeToJpeg(file) {
+    const { img, url } = await loadImage(file);
+    const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('이미지 변환 실패')), 'image/jpeg', 0.9));
+  }
+
+  // ---------- upload ----------
+  function renderThumbs() {
+    const box = $('thumbs');
+    box.innerHTML = pendingFiles.map((f, i) => `<div class="t"><img src="${f.preview}" alt=""><span class="n">${i + 1}</span><button data-rm="${i}" aria-label="빼기">×</button></div>`).join('');
+  }
+  function addFiles(list) {
+    const files = [...list].filter(f => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
+    for (const f of files) {
+      if (pendingFiles.length >= MAX_FILES) { toast(`사진은 최대 ${MAX_FILES}장까지예요`); break; }
+      pendingFiles.push({ file: f, preview: URL.createObjectURL(f) });
+    }
+    renderThumbs();
+  }
+  function makeId() {
+    const d = new Date(); const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${Math.random().toString(36).slice(2, 6)}`;
+  }
+  async function doUpload() {
+    const product = $('productInput').value.trim();
+    const memo = $('memoInput').value.trim();
+    const when = $('whenInput').value;
+    if (!pendingFiles.length) return toast('사진을 골라 주세요');
+    if (!product) return toast('제품명이나 주제를 적어 주세요');
+    const btn = $('uploadBtn'); const st = $('uploadStatus');
+    btn.disabled = true;
+    const id = makeId();
+    try {
+      const originals = [];
+      for (let i = 0; i < pendingFiles.length; i++) {
+        st.textContent = `사진 ${i + 1}/${pendingFiles.length} 올리는 중...`;
+        const blob = await resizeToJpeg(pendingFiles[i].file);
+        const path = `posts/${id}/src-${i + 1}.jpg`;
+        await putFile(path, await blobToB64(blob), `page: 사진 업로드 (${id})`);
+        originals.push(path);
+      }
+      st.textContent = '게시물 정보 저장 중...';
+      const now = new Date().toISOString();
+      const post = {
+        id, createdAt: now, updatedAt: now, product, memo, preferredAt: when || '',
+        originals, images: [], caption: '', rewriteNote: '', publishAt: '',
+        status: 'uploaded', metricool: null, error: '',
+        log: [{ at: now, by: 'page', msg: '업로드' }],
+      };
+      // post.json은 마지막에 저장해야 Claude가 반쯤 올라간 게시물을 처리하지 않아요
+      await putFile(`posts/${id}/post.json`, utf8ToB64(JSON.stringify(post, null, 2) + '\n'), `page: 게시물 등록 (${id})`);
+      pendingFiles.forEach(f => URL.revokeObjectURL(f.preview));
+      pendingFiles = []; renderThumbs();
+      $('productInput').value = ''; $('memoInput').value = ''; $('whenInput').value = '';
+      st.textContent = '';
+      posts.unshift(post);
+      toast('올렸어요. 1시간 안에 캡션이 만들어져요');
+      setTab('progress');
+    } catch (e) {
+      st.textContent = '';
+      toast(e.message || '업로드 실패', 4000);
+    } finally { btn.disabled = false; }
+  }
+
+  // ---------- render ----------
+  function fmt(dt) {
+    if (!dt) return '';
+    const d = new Date(dt.length === 16 ? dt + ':00+09:00' : dt);
+    if (isNaN(d)) return dt;
+    return d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+  function toLocalInput(dt) {
+    if (!dt) return '';
+    if (dt.length === 16) return dt;
+    const d = new Date(dt); if (isNaN(d)) return '';
+    const k = new Date(d.getTime() + 9 * 3600e3);
+    return k.toISOString().slice(0, 16);
+  }
+  function imgSrc(path) { return RAW + encodePath(path); }
+
+  function renderTabs() {
+    $('tabs').innerHTML = TABS.map(t => {
+      const n = t.statuses ? posts.filter(p => t.statuses.includes(p.status)).length : 0;
+      return `<button data-tab="${t.key}" class="${t.key === currentTab ? 'on' : ''}">${t.label}${t.statuses && n ? `<span class="count">${n}</span>` : ''}</button>`;
+    }).join('');
+  }
+
+  function cardHTML(p) {
+    const imgs = (p.images && p.images.length ? p.images : p.originals) || [];
+    const gallery = `<div class="gallery ${imgs.length === 1 ? 'single' : ''}">${imgs.map(s => `<img loading="lazy" src="${imgSrc(s)}" alt="">`).join('')}</div>`;
+    const head = `<div class="meta"><div><h2>${esc(p.product)}</h2><div class="muted">${fmt(p.createdAt)} 업로드${imgs.length > 1 ? ` · 사진 ${imgs.length}장` : ''}</div></div><span class="badge ${p.status}">${STATUS_LABEL[p.status] || p.status}</span></div>`;
+    const memo = p.memo ? `<div class="memo">${esc(p.memo)}</div>` : '';
+    let body = '';
+
+    if (p.status === 'draft') {
+      body = `
+        <label class="field"><span>캡션 (직접 고쳐도 돼요)</span><textarea class="caption" data-cap="${p.id}">${esc(p.caption)}</textarea></label>
+        <div class="counter" data-count="${p.id}">${(p.caption || '').length} / 2200</div>
+        <label class="field"><span>게시 시간 (비워 두면 반응 좋은 시간으로 잡아요)</span><input type="datetime-local" data-when="${p.id}" value="${esc(toLocalInput(p.publishAt || p.preferredAt))}"></label>
+        <div class="row end">
+          <button class="btn danger small" data-act="exclude" data-id="${p.id}">제외</button>
+          <button class="btn small" data-act="toggleRewrite" data-id="${p.id}">다시 쓰기</button>
+          <button class="btn small" data-act="saveCaption" data-id="${p.id}">수정만 저장</button>
+          <button class="btn primary" data-act="accept" data-id="${p.id}">수락</button>
+        </div>
+        <div class="rewritebox" data-rwbox="${p.id}">
+          <label class="field"><span>어떻게 바꿀까요?</span><input type="text" data-rwnote="${p.id}" placeholder="예: 더 짧게, 용량 정보 넣어 줘"></label>
+          <div class="row end"><button class="btn small" data-act="rewrite" data-id="${p.id}">다시 쓰기 요청</button></div>
+        </div>
+        <div class="note">수락하면 1시간 안에 Metricool에 예약 등록돼요. 정한 시간이 그보다 이르면 가장 가까운 좋은 시간으로 잡아요.</div>`;
+    } else if (p.status === 'uploaded' || p.status === 'rewrite') {
+      body = `${p.status === 'rewrite' && p.rewriteNote ? `<div class="note">요청: ${esc(p.rewriteNote)}</div>` : ''}
+        <div class="note">Claude가 다음 실행 때 캡션을 써서 컨펌 대기로 올려요.</div>
+        <div class="row end"><button class="btn danger small" data-act="exclude" data-id="${p.id}">제외</button></div>`;
+    } else if (p.status === 'accepted') {
+      body = `<div class="captiontext">${esc(p.caption)}</div>
+        <div class="note">게시 희망: ${p.publishAt ? fmt(p.publishAt) : '반응 좋은 시간으로 자동 지정'} · 1시간 안에 Metricool에 등록돼요.</div>
+        <div class="row end"><button class="btn small" data-act="unaccept" data-id="${p.id}">수락 취소</button></div>`;
+    } else if (p.status === 'scheduled') {
+      body = `<div class="captiontext">${esc(p.caption)}</div>
+        <div class="note"><b>${fmt(p.publishAt)}</b> 게시 예정${p.metricool && p.metricool.plannerUrl ? ` · <a href="${esc(p.metricool.plannerUrl)}" target="_blank" rel="noopener">Metricool에서 보기</a>` : ''}</div>
+        <div class="note">예약 후 수정이나 취소는 Metricool에서 해 주세요.</div>`;
+    } else if (p.status === 'published') {
+      body = `<div class="captiontext">${esc(p.caption)}</div><div class="note">${fmt(p.publishAt)} 게시됨</div>`;
+    } else if (p.status === 'error') {
+      body = `<div class="err">${esc(p.error || '알 수 없는 오류')}</div>
+        <div class="row end"><button class="btn danger small" data-act="exclude" data-id="${p.id}">제외</button><button class="btn small" data-act="retry" data-id="${p.id}">다시 시도</button></div>`;
+    } else if (p.status === 'excluded') {
+      body = `${p.caption ? `<div class="captiontext">${esc(p.caption)}</div>` : ''}
+        <div class="row end"><button class="btn small" data-act="restore" data-id="${p.id}">되살리기</button></div>`;
+    }
+    return `<article class="card" id="post-${p.id}">${head}${gallery}${memo}${body}</article>`;
+  }
+
+  function renderList() {
+    const tab = TABS.find(t => t.key === currentTab);
+    $('view-new').classList.toggle('hidden', currentTab !== 'new');
+    const list = $('view-list');
+    if (currentTab === 'new') { list.innerHTML = ''; return; }
+    const items = posts.filter(p => tab.statuses.includes(p.status));
+    if (!items.length) {
+      const msg = { draft: '컨펌할 게시물이 없어요', progress: '진행 중인 게시물이 없어요', done: '아직 예약되거나 게시된 게시물이 없어요', other: '제외되거나 오류난 게시물이 없어요' }[currentTab];
+      list.innerHTML = `<div class="empty">${msg}</div>`; return;
+    }
+    list.innerHTML = items.map(cardHTML).join('');
+  }
+  function render() { renderTabs(); renderList(); }
+  function setTab(k) { currentTab = k; render(); window.scrollTo({ top: 0 }); }
+
+  function replaceLocal(next) {
+    const i = posts.findIndex(p => p.id === next.id);
+    if (i >= 0) posts[i] = next; else posts.unshift(next);
+    render();
+  }
+
+  // ---------- actions ----------
+  async function act(action, id, btn) {
+    const card = $(`post-${id}`);
+    const capEl = card && card.querySelector(`[data-cap="${id}"]`);
+    const whenEl = card && card.querySelector(`[data-when="${id}"]`);
+    if (action === 'toggleRewrite') { card.querySelector(`[data-rwbox="${id}"]`).classList.toggle('show'); return; }
+    const buttons = card ? card.querySelectorAll('button') : [];
+    buttons.forEach(b => b.disabled = true);
+    try {
+      let next;
+      if (action === 'accept') {
+        const caption = capEl.value.trim();
+        if (!caption) throw new Error('캡션이 비어 있어요');
+        if (caption.length > 2200) throw new Error('캡션은 2200자 이하여야 해요');
+        const when = whenEl.value;
+        next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption, publishAt: when || '', status: 'accepted', error: '' }), '수락');
+        toast('수락했어요. 1시간 안에 예약 등록돼요');
+      } else if (action === 'saveCaption') {
+        const caption = capEl.value.trim(); const when = whenEl.value;
+        next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption, publishAt: when || p.publishAt || '' }), '캡션 수정');
+        toast('저장했어요');
+      } else if (action === 'rewrite') {
+        const note = card.querySelector(`[data-rwnote="${id}"]`).value.trim();
+        next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { status: 'rewrite', rewriteNote: note }), '다시 쓰기 요청');
+        toast('다음 실행 때 다시 써요');
+      } else if (action === 'exclude') {
+        if (!confirmInline(btn)) { buttons.forEach(b => b.disabled = false); return; }
+        next = await updatePost(id, p => ['scheduled', 'published'].includes(p.status) ? null : Object.assign(p, { status: 'excluded' }), '제외');
+        toast('제외했어요');
+      } else if (action === 'unaccept') {
+        next = await updatePost(id, p => p.status !== 'accepted' ? null : Object.assign(p, { status: 'draft' }), '수락 취소');
+      } else if (action === 'retry' || action === 'restore') {
+        next = await updatePost(id, p => {
+          if (!['error', 'excluded'].includes(p.status)) return null;
+          if (p.status === 'error' && p.retryStatus) p.status = p.retryStatus;
+          else p.status = (p.images && p.images.length && p.caption) ? 'draft' : 'uploaded';
+          p.error = ''; return p;
+        }, action === 'retry' ? '다시 시도' : '되살리기');
+        toast(next.status === 'draft' ? '컨펌 대기로 돌렸어요' : '다음 실행 때 처리해요');
+      }
+      if (next) replaceLocal(next);
+    } catch (e) {
+      toast(e.message || '실패했어요', 4000);
+      buttons.forEach(b => b.disabled = false);
+      await refresh(true);
+    }
+  }
+  // 제외는 두 번 눌러야 실행 (실수 방지)
+  function confirmInline(btn) {
+    if (btn.dataset.armed) return true;
+    btn.dataset.armed = '1'; const old = btn.textContent; btn.textContent = '한 번 더 누르면 제외';
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = old; } }, 3000);
+    return false;
+  }
+
+  async function refresh(silent) {
+    try {
+      if (!silent) $('refreshBtn').disabled = true;
+      posts = await loadPosts();
+      render();
+    } catch (e) { toast(e.message, 4000); }
+    finally { $('refreshBtn').disabled = false; }
+  }
+
+  // ---------- boot ----------
+  function showSetup(show) {
+    $('setup').classList.toggle('hidden', !show);
+    $('app').classList.toggle('hidden', show);
+    $('tokenClear').classList.toggle('hidden', !token);
+  }
+  async function connect() {
+    showSetup(false);
+    await refresh();
+    currentTab = posts.some(p => p.status === 'draft') ? 'draft'
+      : posts.some(p => ['uploaded', 'rewrite', 'accepted'].includes(p.status)) ? 'progress'
+      : posts.length ? 'done' : 'new';
+    render();
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-tab]'); if (t) return setTab(t.dataset.tab);
+    const rm = e.target.closest('[data-rm]');
+    if (rm) { const i = +rm.dataset.rm; URL.revokeObjectURL(pendingFiles[i].preview); pendingFiles.splice(i, 1); renderThumbs(); return; }
+    const a = e.target.closest('[data-act]'); if (a) return act(a.dataset.act, a.dataset.id, a);
+  });
+  document.addEventListener('input', (e) => {
+    const cap = e.target.closest('[data-cap]');
+    if (cap) { const c = document.querySelector(`[data-count="${cap.dataset.cap}"]`); if (c) c.textContent = `${cap.value.length} / 2200`; }
+  });
+
+  $('drop').addEventListener('click', () => $('fileInput').click());
+  $('fileInput').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+  ['dragenter', 'dragover'].forEach(ev => $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
+  $('drop').addEventListener('drop', e => addFiles(e.dataTransfer.files));
+  $('uploadBtn').addEventListener('click', doUpload);
+  $('refreshBtn').addEventListener('click', () => refresh());
+  $('settingsBtn').addEventListener('click', () => { $('tokenInput').value = ''; $('setupErr').textContent = ''; showSetup($('setup').classList.contains('hidden')); });
+  $('tokenSave').addEventListener('click', async () => {
+    const v = $('tokenInput').value.trim();
+    if (!v) { if (token) return showSetup(false); $('setupErr').textContent = '토큰을 입력해 주세요'; return; }
+    const prev = token; token = v; $('setupErr').textContent = '';
+    try {
+      $('tokenSave').disabled = true;
+      await checkToken();
+      if (!saveToken(v)) toast('이 브라우저는 토큰을 저장할 수 없어요. 이번 접속에서만 쓸게요', 4000);
+      await connect();
+    } catch (e) { token = prev; $('setupErr').textContent = e.message; }
+    finally { $('tokenSave').disabled = false; }
+  });
+  $('tokenClear').addEventListener('click', () => { clearToken(); token = ''; posts = []; $('tokenInput').value = ''; showSetup(true); toast('이 기기에서 토큰을 지웠어요'); });
+
+  token = loadToken();
+  if (token) connect(); else showSetup(true);
+})();
+</script>
+</body>
+</html>
