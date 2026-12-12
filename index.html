@@ -841,9 +841,13 @@
           <div class="actions-row"><button class="btn solid" data-act="rewrite" data-id="${p.id}">다시 쓰기 요청</button></div>
         </div>
         <p class="info">수락하면 1시간 안에 Metricool에 예약돼요. 정한 시간이 그보다 이르면 가장 가까운 좋은 시간으로 잡아요.</p>`;
-    } else if (p.status === 'uploaded' || p.status === 'rewrite') {
-      body = `${p.status === 'rewrite' && p.rewriteNote ? `<p class="info">요청한 내용: <strong>${esc(p.rewriteNote)}</strong></p>` : ''}
-        <p class="info">Claude가 1시간 안에 캡션을 써서 컨펌 대기로 올려요.</p>
+    } else if (p.status === 'rewrite') {
+      body = `${p.rewriteNote ? `<p class="info">요청한 내용: <strong>${esc(p.rewriteNote)}</strong></p>` : ''}
+        ${p.caption ? `<div class="captiontext">${esc(p.caption)}</div>` : ''}
+        <p class="info">다음 실행 때 Claude가 캡션을 다시 써서 컨펌 대기로 올려요.</p>
+        <div class="actions-row"><button class="btn" data-act="cancelRewrite" data-id="${p.id}">다시 쓰기 취소</button><span class="spacer"></span><button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button><button class="btn danger" data-act="delete" data-id="${p.id}">삭제</button></div>`;
+    } else if (p.status === 'uploaded') {
+      body = `<p class="info">다음 실행 때 Claude가 캡션을 써서 컨펌 대기로 올려요. 올리지 않으려면 제외하거나 삭제하세요.</p>
         <div class="actions-row"><span class="spacer"></span><button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button><button class="btn danger" data-act="delete" data-id="${p.id}">삭제</button></div>`;
     } else if (p.status === 'accepted') {
       body = `<div class="captiontext">${esc(p.caption)}</div>
@@ -1448,6 +1452,10 @@
         render();
         toast(`${p0 ? p0.product : '게시물'}을 삭제했어요`);
         return;
+      } else if (action === 'cancelRewrite') {
+        next = await updatePost(id, p => p.status !== 'rewrite' ? null : Object.assign(p, { status: 'draft', rewriteNote: '' }), '다시 쓰기 취소');
+        if (next.status !== 'draft') throw new Error('이미 처리가 시작됐어요. 새로고침해 주세요');
+        toast('다시 쓰기를 취소했어요. 원래 캡션 그대로 컨펌 대기로 돌아갔어요');
       } else if (action === 'unaccept') {
         next = await updatePost(id, p => p.status !== 'accepted' ? null : Object.assign(p, { status: 'draft' }), '수락 취소');
         toast('수락을 취소했어요');
