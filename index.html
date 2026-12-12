@@ -184,6 +184,37 @@
   .runempty { color: var(--grey); font-size: 14px; margin: 8px 0 0; }
   nav.tabs .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--black); margin-left: 5px; vertical-align: 2px; animation: blink 1.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .live::before, nav.tabs .dot, .track li.active i::after { animation: none; } }
+
+  /* 게시 일정 목록 */
+  .plan { padding: 26px 0 28px; border-bottom: 1px solid var(--black); }
+  .plan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .plan-head h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+  .plan-head p { margin: 2px 0 0; font-size: 13px; color: var(--grey); }
+  .prow { display: grid; grid-template-columns: 22px 44px minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+  .prow:first-child { border-top: 1px solid var(--black); }
+  .prow input[type=checkbox] { width: 18px; height: 18px; accent-color: #000; margin: 0; }
+  .prow .pthumb { width: 44px; aspect-ratio: 4 / 5; object-fit: cover; background: var(--fill); display: block; }
+  .prow .ptext { min-width: 0; }
+  .prow .ptext b { display: block; font-size: 15px; letter-spacing: -0.02em; }
+  .prow .ptext span { display: block; font-size: 13px; color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prow .pctl { grid-column: 2 / -1; display: flex; gap: 8px; align-items: center; }
+  .prow .pctl input { flex: 1; min-width: 0; padding: 8px 10px; }
+  .prow .pctl .btn { padding: 8px 12px; font-size: 13px; }
+  .prow .pwarn { grid-column: 2 / -1; font-size: 12px; font-weight: 600; }
+  @media (min-width: 820px) {
+    .prow { grid-template-columns: 22px 44px minmax(0, 1fr) 360px; }
+    .prow .pctl { grid-column: auto; }
+    .prow .pwarn { grid-column: 4; }
+  }
+  .plan-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .plan-bar .sel { font-size: 13px; color: var(--grey); margin-right: auto; }
+  .booked { margin-top: 22px; }
+  .booked h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+  .booked ol { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .booked li { display: grid; grid-template-columns: 150px 1fr auto; gap: 10px; padding: 6px 0; border-top: 1px solid var(--fill); }
+  .booked time { font-variant-numeric: tabular-nums; }
+  .booked .st { color: var(--grey); }
+  .booked .none { color: var(--grey); padding: 6px 0; }
   #toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 8px); background: var(--black); color: var(--white); padding: 12px 18px; border-radius: 4px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; max-width: calc(100vw - 40px); z-index: 10; }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
   .setup .err { margin-top: 16px; }
@@ -590,13 +621,116 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && token) loadRun(); });
 
+
+  // ---------- 게시 일정 목록 ----------
+  function sameDayCount(id, val) {
+    if (!val) return 0;
+    const day = val.slice(0, 10);
+    const others = posts.filter(p => p.id !== id && ['draft', 'accepted', 'scheduled'].includes(p.status))
+      .map(p => toLocalInput(p.publishAt || (p.status === 'draft' ? p.preferredAt : '')))
+      .filter(v => v && v.slice(0, 10) === day);
+    return others.length;
+  }
+  function warnText(id, val) {
+    if (!val) return '';
+    const d = new Date(val + ':00+09:00');
+    if (d - Date.now() < 60 * 60000) return '1시간 안이라 가장 가까운 좋은 시간으로 잡혀요';
+    const n = sameDayCount(id, val);
+    return n ? `같은 날 다른 게시물 ${n}건이 있어요` : '';
+  }
+  function planHTML(items) {
+    const rows = items.map(p => {
+      const imgs = (p.images && p.images.length ? p.images : p.originals) || [];
+      const val = toLocalInput(p.publishAt || p.preferredAt);
+      const first = (p.caption || '').split('\n').find(x => x.trim()) || '캡션 없음';
+      return `<div class="prow" data-row="${p.id}">
+        <input type="checkbox" data-sel="${p.id}" aria-label="${esc(p.product)} 선택">
+        ${imgs[0] ? `<img class="pthumb" src="${imgSrc(imgs[0])}" alt="">` : '<div class="pthumb"></div>'}
+        <div class="ptext"><b>${esc(p.product)}</b><span>${esc(first)}</span></div>
+        <div class="pctl">
+          <input type="datetime-local" data-lwhen="${p.id}" value="${esc(val)}" aria-label="${esc(p.product)} 게시 시간">
+          <button class="btn" data-jump="${p.id}">캡션 보기</button>
+          <button class="btn solid" data-act="accept" data-id="${p.id}">수락</button>
+        </div>
+        <div class="pwarn" data-lwarn="${p.id}">${esc(warnText(p.id, val))}</div>
+      </div>`;
+    }).join('');
+    const booked = posts.filter(p => ['accepted', 'scheduled'].includes(p.status))
+      .map(p => ({ p, t: p.publishAt ? new Date(p.publishAt.length === 16 ? p.publishAt + ':00+09:00' : p.publishAt) : null }))
+      .filter(x => !x.t || x.t > Date.now() - 3600e3)
+      .sort((a, b) => (a.t || Infinity) - (b.t || Infinity));
+    const bookedHTML = booked.length
+      ? booked.map(({ p }) => `<li><time>${p.publishAt ? fmt(p.publishAt) : '시간 자동'}</time><span>${esc(p.product)}</span><span class="st">${STATUS_LABEL[p.status]}</span></li>`).join('')
+      : '<li class="none">아직 잡힌 일정이 없어요.</li>';
+    return `<section class="plan">
+      <div class="plan-head"><div><h2>게시 일정</h2><p>날짜를 바꾸면 바로 저장돼요. 비워 두면 반응이 좋은 시간으로 잡아요.</p></div></div>
+      <div class="plan-list" style="margin-top:14px">${rows}</div>
+      <div class="plan-bar">
+        <span class="sel" id="selCount">선택한 게시물 없음</span>
+        <button class="btn" id="selAll">전체 선택</button>
+        <button class="btn solid" id="acceptSel" disabled>선택한 게시물 수락</button>
+      </div>
+      <div class="booked"><h3>이미 잡힌 일정</h3><ol>${bookedHTML}</ol></div>
+    </section>`;
+  }
+  function updateSel() {
+    const n = document.querySelectorAll('[data-sel]:checked').length;
+    const c = $('selCount'), b = $('acceptSel'), all = $('selAll');
+    if (!c) return;
+    c.textContent = n ? `${n}건 선택함` : '선택한 게시물 없음';
+    b.disabled = !n; b.textContent = n ? `선택한 ${n}건 수락` : '선택한 게시물 수락';
+    const total = document.querySelectorAll('[data-sel]').length;
+    all.textContent = n === total ? '선택 해제' : '전체 선택';
+  }
+  const dateTimers = {};
+  function onRowDate(id, val) {
+    const cardWhen = document.querySelector(`[data-when="${id}"]`); if (cardWhen) cardWhen.value = val;
+    const rowWhen = document.querySelector(`[data-lwhen="${id}"]`); if (rowWhen && rowWhen.value !== val) rowWhen.value = val;
+    const w = document.querySelector(`[data-lwarn="${id}"]`); if (w) w.textContent = warnText(id, val);
+    clearTimeout(dateTimers[id]);
+    dateTimers[id] = setTimeout(async () => {
+      try {
+        const next = await updatePost(id, p => p.status !== 'draft' || (p.publishAt || '') === val ? null : Object.assign(p, { publishAt: val }), '게시 시간 변경');
+        const i = posts.findIndex(p => p.id === id); if (i >= 0) posts[i] = next;
+        document.querySelectorAll('[data-lwarn]').forEach(w => {
+          const inp = document.querySelector(`[data-lwhen="${w.dataset.lwarn}"]`);
+          if (inp) w.textContent = warnText(w.dataset.lwarn, inp.value);
+        });
+        toast(val ? `${fmt(val)}로 저장했어요` : '게시 시간을 비웠어요. 반응이 좋은 시간으로 잡아요');
+      } catch (e) { toast(e.message, 4500); }
+    }, 700);
+  }
+  async function acceptSelected() {
+    const ids = [...document.querySelectorAll('[data-sel]:checked')].map(x => x.dataset.sel);
+    if (!ids.length) return;
+    const btn = $('acceptSel'); btn.disabled = true;
+    let ok = 0; const failed = [];
+    for (const id of ids) {
+      clearTimeout(dateTimers[id]);
+      const capEl = document.querySelector(`[data-cap="${id}"]`);
+      const whenEl = document.querySelector(`[data-lwhen="${id}"]`);
+      const caption = capEl ? capEl.value.trim() : '';
+      const p0 = posts.find(p => p.id === id);
+      if (!caption) { failed.push(`${p0 ? p0.product : id}: 캡션이 비어 있어요`); continue; }
+      if (caption.length > 2200) { failed.push(`${p0.product}: 캡션이 2200자를 넘어요`); continue; }
+      btn.textContent = `수락하는 중 ${ok + failed.length + 1}/${ids.length}`;
+      try {
+        const next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption, publishAt: whenEl ? whenEl.value : (p.publishAt || ''), status: 'accepted', error: '' }), '수락');
+        const i = posts.findIndex(p => p.id === id); if (i >= 0) posts[i] = next;
+        ok++;
+      } catch (e) { failed.push(`${p0 ? p0.product : id}: ${e.message}`); }
+    }
+    render();
+    toast(failed.length ? `${ok}건 수락함. 수락하지 못한 게시물: ${failed.join(', ')}` : `${ok}건 수락했어요. 1시간 안에 예약돼요`, failed.length ? 6000 : 3000);
+  }
+
   function renderList() {
     $('view-new').classList.toggle('hidden', currentTab !== 'new');
     const list = $('view-list');
     if (currentTab === 'new') { list.innerHTML = ''; return; }
     const tab = TABS.find(t => t.key === currentTab);
     const items = posts.filter(p => tab.statuses.includes(p.status));
-    const top = currentTab === 'progress' ? runHTML() : '';
+    const top = currentTab === 'progress' ? runHTML() : (currentTab === 'draft' && items.length ? planHTML(items) : '');
     if (!items.length) {
       const msg = {
         draft: '컨펌할 게시물이 없어요. 사진을 올리면 1시간 안에 여기에 캡션과 함께 나타나요.',
@@ -714,6 +848,13 @@
     if (e.target.closest('#addTile')) return $('fileInput').click();
     const rm = e.target.closest('[data-rm]');
     if (rm) { const i = +rm.dataset.rm; URL.revokeObjectURL(pendingFiles[i].preview); pendingFiles.splice(i, 1); renderTiles(); return; }
+    if (e.target.closest('#acceptSel')) return acceptSelected();
+    if (e.target.closest('#selAll')) {
+      const boxes = [...document.querySelectorAll('[data-sel]')];
+      const allOn = boxes.every(b => b.checked); boxes.forEach(b => b.checked = !allOn); updateSel(); return;
+    }
+    const jump = e.target.closest('[data-jump]');
+    if (jump) { const c = $(`post-${jump.dataset.jump}`); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const go = e.target.closest('[data-go], [data-goto]');
     if (go) {
       const id = go.dataset.go || go.dataset.goto;
@@ -724,6 +865,11 @@
       return;
     }
     const a = e.target.closest('[data-act]'); if (a) return act(a.dataset.act, a.dataset.id, a);
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.matches('[data-sel]')) return updateSel();
+    const lw = e.target.closest('[data-lwhen]'); if (lw) return onRowDate(lw.dataset.lwhen, lw.value);
+    const cw = e.target.closest('[data-when]'); if (cw) return onRowDate(cw.dataset.when, cw.value);
   });
   document.addEventListener('input', (e) => {
     const cap = e.target.closest('[data-cap]');
