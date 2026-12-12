@@ -460,25 +460,6 @@
   .mtext .dmark { display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-left: 6px; vertical-align: 2px; }
   .mrow.dirty .mtext .dmark { display: inline-block; }
   @media (max-width: 899px) { .dsave .dirty { display: none; } }
-  .review { margin-top: 16px; border-radius: 10px; padding: 14px 16px; border: 1px solid var(--line); background: var(--surface); }
-  .review.ok { border-color: #bfe8d3; background: var(--green-soft); }
-  .review.warn { border-color: #ffd9a0; background: var(--amber-soft); }
-  .review.bad { border-color: #f6b9c0; background: var(--red-soft); }
-  .rhead { display: flex; align-items: baseline; gap: 10px; }
-  .rhead b { font-size: 14px; }
-  .rhead span { font-size: 13.5px; font-weight: 600; }
-  .review.ok .rhead span { color: var(--green); }
-  .review.warn .rhead span { color: var(--amber); }
-  .review.bad .rhead span { color: var(--red); }
-  .rhead .textbtn { margin-left: auto; font-size: 13px; }
-  .review ul { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13.5px; }
-  .review li { display: grid; grid-template-columns: 40px 1fr; gap: 8px; padding: 4px 0; }
-  .review li em { font-style: normal; font-size: 11px; font-weight: 700; text-align: center; border-radius: 4px; padding: 1px 0; height: fit-content; margin-top: 2px; }
-  .review li.bad em { background: var(--red); color: #fff; }
-  .review li.warn em { background: var(--amber); color: #fff; }
-  .review li.ok em { background: var(--green); color: #fff; }
-  .review li.info em { background: #d1d6db; color: var(--black); }
-  .rnote { margin: 8px 0 0; font-size: 12px; color: var(--grey); }
   .pwarns li.old { color: var(--grey); font-size: 12.5px; margin-top: 4px; }
   /* 토스트 */
   #toast { background: #191f28; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
@@ -1113,7 +1094,6 @@
         added.push(`posts/${id}/ig-add-${tag}.jpg`); addedSrc.push(`posts/${id}/src-add-${tag}.jpg`);
       }
       const next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { images: [...(p.images || []), ...added], originals: [...(p.originals || []), ...addedSrc] }, (p.warnings && p.warnings.length) ? { warningsOutdated: true } : {}), `사진 ${added.length}장 추가`);
-      delete reviewResults[id];
       replaceLocal(next); toast(`사진 ${added.length}장을 추가했어요`);
     } catch (e) { toast(e.message, 4500); if (busy) busy.textContent = ''; }
   });
@@ -1122,146 +1102,11 @@
     document.querySelectorAll(`[data-row="${id}"] .itile button`).forEach(b => b.disabled = true);
     try {
       const next = await updatePost(id, p => { if (p.status !== 'draft') return null; const imgs = [...(p.images || [])]; fn(imgs); p.images = imgs; if (p.warnings && p.warnings.length) p.warningsOutdated = true; return p; }, msg);
-      delete reviewResults[id];
       replaceLocal(next);
     } catch (e) { toast(e.message, 4500); render(); }
   }
 
 
-  // ---------- 바로 검토 (브라우저에서 즉시 계산) ----------
-  const reviewResults = {};
-  let bizCache = null;
-  async function getBiz() {
-    if (guide && guide.biz) return guide.biz.data;
-    if (!bizCache) { const b = await getJSON('guide/business.json').catch(() => null); bizCache = b ? b.data : {}; }
-    return bizCache;
-  }
-  function loadCors(src) {
-    return new Promise((res) => {
-      const img = new Image(); img.crossOrigin = 'anonymous';
-      img.onload = () => res(img); img.onerror = () => res(null);
-      img.src = src + (src.includes('?') ? '&' : '?') + 'r=' + Date.now();
-    });
-  }
-  // 작은 회색조 픽셀 배열
-  function grayPixels(img, w, h) {
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0, w, h);
-    const d = ctx.getImageData(0, 0, w, h).data; const g = new Float32Array(w * h);
-    for (let i = 0; i < w * h; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
-    return g;
-  }
-  // 선명도: 4x4 구역 중 가장 선명한 구역의 라플라시안 분산 (배경이 흐려도 잔이 선명하면 통과)
-  function sharpness(g, w, h) {
-    let best = 0;
-    const tw = Math.floor(w / 4), th = Math.floor(h / 4);
-    for (let ty = 0; ty < 4; ty++) for (let tx = 0; tx < 4; tx++) {
-      let sum = 0, sum2 = 0, n = 0;
-      for (let y = Math.max(1, ty * th); y < Math.min(h - 1, (ty + 1) * th); y++) for (let x = Math.max(1, tx * tw); x < Math.min(w - 1, (tx + 1) * tw); x++) {
-        const i = y * w + x; const l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - w] - g[i + w];
-        sum += l; sum2 += l * l; n++;
-      }
-      if (n) best = Math.max(best, sum2 / n - (sum / n) ** 2);
-    }
-    return best;
-  }
-  function aHash(img) {
-    const g = grayPixels(img, 8, 8); let m = 0; for (const v of g) m += v; m /= 64;
-    return Array.from(g, v => v > m ? 1 : 0);
-  }
-  async function quickReview(id) {
-    stashCaps();
-    const p = posts.find(x => x.id === id); if (!p) return null;
-    const items = [];  // {level: 'bad'|'warn'|'ok'|'info', text}
-    const add = (level, text) => items.push({ level, text });
-    const imgs = p.images && p.images.length ? p.images : (p.originals || []);
-
-    // 사진
-    if (!imgs.length) add('bad', '사진이 없어요');
-    const hashes = [];
-    let photoIssues = 0;
-    for (let i = 0; i < imgs.length; i++) {
-      const n = i + 1;
-      const srcPath = imgs[i].replace('/ig-', '/src-');
-      const [src, ig] = await Promise.all([loadCors(imgSrc(srcPath)), loadCors(imgSrc(imgs[i]))]);
-      const base = src || ig;
-      if (!base) { add('warn', `${n}번 사진을 불러오지 못해 확인하지 못했어요`); continue; }
-      const sw = base.naturalWidth, sh = base.naturalHeight;
-      if (src && Math.min(sw, sh) < 1080) { add('warn', `${n}번 사진: 원본이 작아요(${sw}×${sh}px). 인스타에서 흐릿하게 보일 수 있어요`); photoIssues++; }
-      const im = ig || src;
-      try {
-        const W = 216, H = Math.round(216 * im.naturalHeight / im.naturalWidth);
-        const g = grayPixels(im, W, H);
-        let mean = 0; for (const v of g) mean += v; mean /= g.length;
-        if (mean < 55) { add('warn', `${n}번 사진: 많이 어두워요. 유약 색이 잘 안 보일 수 있어요`); photoIssues++; }
-        else if (mean > 225) { add('warn', `${n}번 사진: 많이 밝아요. 하얀 부분이 날아갔을 수 있어요`); photoIssues++; }
-        if (sharpness(g, W, H) < 35) { add('warn', `${n}번 사진: 전체적으로 흐릿해 보여요. 초점을 확인해 주세요`); photoIssues++; }
-        const h = aHash(im);
-        const dup = hashes.findIndex(x => x.reduce((d, b, k) => d + (b !== h[k]), 0) <= 3);
-        if (dup >= 0) { add('warn', `${n}번 사진이 ${dup + 1}번 사진과 거의 같아요`); photoIssues++; }
-        hashes.push(h);
-      } catch (e) { add('info', `${n}번 사진은 화질 분석을 하지 못했어요`); }
-    }
-    if (imgs.length && !photoIssues) add('ok', `사진 ${imgs.length}장: 해상도, 밝기, 선명도, 중복 모두 괜찮아요`);
-    if (imgs.length > 10) add('bad', '사진은 10장까지만 올릴 수 있어요');
-
-    // 캡션
-    const cap = (unsavedCaps[id] ?? p.caption ?? '').trim();
-    const biz = await getBiz();
-    let capIssues = 0;
-    if (!cap) { add('bad', '캡션이 비어 있어요'); capIssues++; }
-    else {
-      if (cap.length > 2200) { add('bad', `캡션이 너무 길어요 (${cap.length}자, 최대 2200자)`); capIssues++; }
-      if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F000}-\u{1F2FF}]/u.test(cap)) { add('warn', '캡션에 이모지가 있어요. 지침상 쓰지 않아요'); capIssues++; }
-      if (/(^|\s)#[^\s#]+/.test(cap)) { add('warn', '캡션에 해시태그가 있어요. 지침상 쓰지 않아요'); capIssues++; }
-      if (/\b0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}\b/.test(cap)) { add('warn', '캡션에 전화번호가 있어요'); capIssues++; }
-      if (biz.footer && !cap.endsWith(biz.footer.trim())) { add('warn', `고정 문구가 끝에 없어요: "${biz.footer.trim()}"`); capIssues++; }
-      if (/(합니다|습니다)[.\s]*$/m.test(cap)) { add('info', '합니다체 문장이 있어요. 지침은 해요체예요'); }
-      if (!capIssues) add('ok', `캡션 ${cap.length}자: 이모지·해시태그·전화번호 없음${biz.footer ? ', 고정 문구 있음' : ''}`);
-    }
-
-    // 게시 시간
-    const when = unsavedWhen[id] ?? toLocalInput(p.publishAt || p.preferredAt);
-    if (!when) add('info', '게시 시간이 비어 있어요. 수락하면 반응이 좋은 시간으로 잡아요');
-    else {
-      const ms = valToMs(when);
-      if (ms < Date.now()) add('warn', '게시 시간이 이미 지났어요. 수락하면 가장 가까운 좋은 시간으로 잡혀요');
-      else if (ms - Date.now() < 60 * 60000) add('warn', '게시 시간이 1시간 안이라 가장 가까운 좋은 시간으로 잡힐 수 있어요');
-      const near = posts.filter(x => x.id !== id && ['draft', 'accepted', 'scheduled'].includes(x.status) && x.publishAt)
-        .filter(x => Math.abs(valToMs(x.publishAt) - ms) < 3 * 3600e3);
-      if (near.length) add('warn', `${near.map(x => x.product).join(', ')}와(과) 3시간 안으로 겹쳐요`);
-      else if (ms >= Date.now() + 60 * 60000) add('ok', `게시 시간 ${fmt(when)}: 다른 게시물과 겹치지 않아요`);
-    }
-
-    // 저장 상태
-    if (isDirty(id)) add('info', '저장 안 된 변경이 있어요. 저장하거나 수락하면 같이 저장돼요');
-
-    const bad = items.filter(x => x.level === 'bad').length, warn = items.filter(x => x.level === 'warn').length;
-    return { at: Date.now(), items, bad, warn };
-  }
-  function reviewHTML(r) {
-    const head = r.bad ? `수락 전에 고쳐야 할 게 ${r.bad}개 있어요` : r.warn ? `확인해 볼 게 ${r.warn}개 있어요` : '문제없어요. 수락해도 돼요';
-    const cls = r.bad ? 'bad' : r.warn ? 'warn' : 'ok';
-    const mark = { bad: '고침', warn: '확인', ok: '통과', info: '참고' };
-    const order = { bad: 0, warn: 1, info: 2, ok: 3 };
-    const list = [...r.items].sort((a, b) => order[a.level] - order[b.level]);
-    return `<div class="review ${cls}">
-      <div class="rhead"><b>검토 결과</b><span>${head}</span><button class="textbtn" data-review-close>닫기</button></div>
-      <ul>${list.map(x => `<li class="${x.level}"><em>${mark[x.level]}</em>${esc(x.text)}</li>`).join('')}</ul>
-      <p class="rnote">사진의 밝기·흐림·중복은 자동 판단이라 틀릴 수 있어요. 미리보기로 한 번 더 봐 주세요.</p>
-    </div>`;
-  }
-  async function runReview(id, btn) {
-    btn.disabled = true; const old = btn.textContent; btn.textContent = '검토 중';
-    try {
-      const r = await quickReview(id);
-      reviewResults[id] = r;
-      const box = document.querySelector(`[data-review="${id}"]`);
-      if (box) { box.innerHTML = reviewHTML(r); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-      const pw = document.querySelector(`[data-row="${id}"] .pwarns`); if (pw) pw.remove();
-    } catch (e) { toast('검토하지 못했어요. ' + e.message, 4500); }
-    finally { btn.disabled = false; btn.textContent = old; }
-  }
 
   // ---------- 컨펌 대기: 왼쪽 목록 + 오른쪽 세부 ----------
   let selectedId = null;       // 세부에 보여 줄 게시물
@@ -1294,11 +1139,9 @@
       <div class="dhead">
         <div><h3>${esc(p.product)}</h3><div class="when">${fmt(p.createdAt)}에 올림</div></div>
         <div class="dsave"><span class="dirty" data-dirty="${p.id}">${isDirty(p.id) ? '저장 안 된 변경이 있어요' : ''}</span>
-          <button class="btn" data-review-run="${p.id}">검토</button>
           <button class="btn solid" data-act="saveAll" data-id="${p.id}" data-savebtn="${p.id}" ${isDirty(p.id) ? '' : 'disabled'}>${isDirty(p.id) ? '저장' : '저장됨'}</button></div>
       </div>
-      <div data-review="${p.id}">${reviewResults[p.id] ? reviewHTML(reviewResults[p.id]) : ''}</div>
-      ${(p.warnings && p.warnings.length && !reviewResults[p.id]) ? `<ul class="pwarns"><b>Claude가 남긴 사진 경고</b>${p.warnings.map(w => `<li>${esc(w)}</li>`).join('')}${p.warningsOutdated ? '<li class="old">사진을 바꿔서 예전 사진 기준 경고예요. 검토를 눌러 다시 확인해 보세요.</li>' : ''}</ul>` : ''}
+      ${(p.warnings && p.warnings.length) ? `<ul class="pwarns"><b>Claude가 남긴 사진 경고</b>${p.warnings.map(w => `<li>${esc(w)}</li>`).join('')}${p.warningsOutdated ? '<li class="old">사진을 바꾼 뒤라 예전 사진 기준 경고예요.</li>' : ''}</ul>` : ''}
       <div class="dschedule">
         <label class="field"><span>게시 시간 <small>오른쪽 위 저장을 누르거나 수락하면 저장돼요</small></span>
           <div class="drow"><input type="datetime-local" data-lwhen="${p.id}" value="${esc(val)}"><button class="btn accent" data-act="accept" data-id="${p.id}">수락</button></div>
@@ -1419,7 +1262,7 @@
       if (when !== undefined) p.publishAt = when;
       return p;
     }, [caption !== undefined && '캡션', when !== undefined && '게시 시간'].filter(Boolean).join('·') + ' 수정');
-    delete unsavedCaps[id]; delete unsavedWhen[id]; delete reviewResults[id];
+    delete unsavedCaps[id]; delete unsavedWhen[id];
     return next;
   }
   async function acceptSelected() {
@@ -1643,9 +1486,6 @@
     if (rm) { const i = +rm.dataset.rm; URL.revokeObjectURL(pendingFiles[i].preview); pendingFiles.splice(i, 1); renderTiles(); return; }
     if (e.target.closest('#acceptSel')) return acceptSelected();
     if (e.target.closest('#fillBest')) return fillBest();
-    const rv = e.target.closest('[data-review-run]'); if (rv) return runReview(rv.dataset.reviewRun, rv);
-    const rc = e.target.closest('[data-review-close]');
-    if (rc) { const box = rc.closest('[data-review]'); delete reviewResults[box.dataset.review]; box.innerHTML = ''; return; }
     const more = e.target.closest('[data-igmore]');
     if (more) { const w = document.querySelector(`[data-igwrap="${more.dataset.igmore}"]`); w.classList.toggle('full'); igCaption(w); return; }
     const add = e.target.closest('[data-imgadd]'); if (add) { imgAddTarget = add.dataset.imgadd; imgInput.click(); return; }
