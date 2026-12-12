@@ -461,6 +461,11 @@
   .mrow.dirty .mtext .dmark { display: inline-block; }
   @media (max-width: 899px) { .dsave .dirty { display: none; } }
   .pwarns li.old { color: var(--grey); font-size: 12.5px; margin-top: 4px; }
+  .runnow { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 20px; padding: 16px 18px; background: var(--accent-soft); border: 1px solid #c9dfff; border-radius: var(--radius); }
+  .runnow b { display: block; font-size: 15px; }
+  .runnow span { display: block; font-size: 13px; color: #4e5968; margin-top: 2px; max-width: 560px; }
+  .runnow .rn-btns { display: flex; gap: 8px; }
+  .runnow a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   /* 토스트 */
   #toast { background: #191f28; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 </style>
@@ -1328,6 +1333,28 @@
     finally { btn.disabled = false; }
   }
 
+
+  // ---------- 지금 처리하기 바로가기 (Claude가 메시지가 입력된 채로 열림, 보내기만 누르면 됨) ----------
+  const RUN_NOW_MSG = '"어울림 인스타 자동 처리" 예약 작업을 지금 바로 실행해 줘.';
+  function runNowHTML(reason) {
+    const q = encodeURIComponent(RUN_NOW_MSG);
+    return `<div class="runnow">
+      <div><b>1시간 기다리지 않고 지금 처리하기</b><span>${esc(reason)} 버튼을 누르면 Claude가 요청이 입력된 채로 열려요. 보내기만 누르면 1~2분 안에 시작해요.</span></div>
+      <div class="rn-btns">
+        <a class="btn accent small" href="claude://claude.ai/new?q=${q}">Claude 앱에서 열기</a>
+        <a class="btn small" href="https://claude.ai/new?q=${q}" target="_blank" rel="noopener">웹에서 열기</a>
+      </div>
+    </div>`;
+  }
+  function pendingReason() {
+    const n = (st) => posts.filter(p => st.includes(p.status)).length;
+    const parts = [];
+    if (n(['uploaded'])) parts.push(`캡션 쓸 게시물 ${n(['uploaded'])}건`);
+    if (n(['rewrite'])) parts.push(`다시 쓸 게시물 ${n(['rewrite'])}건`);
+    if (n(['accepted'])) parts.push(`예약 등록할 게시물 ${n(['accepted'])}건`);
+    return parts.length ? parts.join(', ') + '이 기다리고 있어요.' : '';
+  }
+
   function renderList() {
     $('view-new').classList.toggle('hidden', currentTab !== 'new');
     $('view-guide').classList.toggle('hidden', currentTab !== 'guide');
@@ -1340,7 +1367,8 @@
     }
     const tab = TABS.find(t => t.key === currentTab);
     const items = posts.filter(p => tab.statuses.includes(p.status));
-    const top = currentTab === 'progress' ? runHTML() : '';
+    const reason = pendingReason();
+    const top = currentTab === 'progress' ? ((reason && !(run && run.state === 'running')) ? runNowHTML(reason) : '') + runHTML() : '';
     if (!items.length) {
       const msg = {
         draft: '컨펌할 게시물이 없어요. 사진을 올리면 1시간 안에 여기에 캡션과 함께 나타나요.',
@@ -1407,7 +1435,7 @@
       } else if (action === 'rewrite') {
         const note = card.querySelector(`[data-rwnote="${id}"]`).value.trim();
         next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { status: 'rewrite', rewriteNote: note }), '다시 쓰기 요청');
-        toast('다시 쓰기를 요청했어요. 1시간 안에 새 캡션이 와요');
+        toast('다시 쓰기를 요청했어요. 진행 중 탭에서 지금 처리하기를 누르면 바로 시작해요', 4000);
       } else if (action === 'exclude') {
         next = await updatePost(id, p => ['scheduled', 'published'].includes(p.status) ? null : Object.assign(p, { status: 'excluded' }), '제외');
         toast('제외했어요');
