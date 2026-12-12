@@ -452,6 +452,14 @@
   .capfoot .textbtn:hover { text-decoration: underline; color: var(--accent-hover); }
   .dangerzone { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); align-items: center; }
   .dangerzone .info { margin: 0; }
+  .dhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .dsave { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+  .dsave .dirty { font-size: 12.5px; color: var(--amber); font-weight: 600; }
+  .dsave .btn { min-width: 84px; }
+  .dsave .btn:disabled { background: var(--fill); border-color: var(--line); color: var(--grey); opacity: 1; }
+  .mtext .dmark { display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-left: 6px; vertical-align: 2px; }
+  .mrow.dirty .mtext .dmark { display: inline-block; }
+  @media (max-width: 899px) { .dsave .dirty { display: none; } }
   /* 토스트 */
   #toast { background: #191f28; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.15); }
 </style>
@@ -566,6 +574,7 @@
   let bestTimes = null;
   const openRows = new Set();
   const unsavedCaps = {};
+  const unsavedWhen = {};   // 저장 안 한 게시 시간
   let pollTimer = null;
 
   const $ = (id) => document.getElementById(id);
@@ -1045,7 +1054,7 @@
         <button data-imgmove="${p.id}" data-i="${i}" data-dir="1" aria-label="${i + 1}번 사진 뒤로" title="뒤로" ${i === imgs.length - 1 ? 'disabled' : ''}>${ICON.next}</button>
       </div></div>`);
     if (imgs.length < MAX_FILES) tiles.push(`<button class="itile add" data-imgadd="${p.id}" type="button"><b>+</b>추가</button>`);
-    return `<div class="imgedit"><h4>사진 편집 <small>× 빼기, 아래 화살표로 순서 바꾸기. 추가한 사진은 가운데 기준 4:5로 잘려요</small></h4>
+    return `<div class="imgedit"><h4>사진 편집 <small>사진 변경은 바로 저장돼요. 추가한 사진은 가운데 기준 4:5로 잘려요</small></h4>
       <div class="istrip">${tiles.join('')}</div><div class="busy" data-imgbusy="${p.id}"></div></div>`;
   }
   // 브라우저에서 4:5 (1080x1350) 가운데 자르기
@@ -1109,11 +1118,11 @@
     return items.map(p => {
       const imgs = (p.images && p.images.length ? p.images : p.originals) || [];
       const first = ((unsavedCaps[p.id] ?? p.caption) || '').split('\n').find(x => x.trim()) || '캡션 없음';
-      return `<div class="mrow${p.id === selectedId ? ' on' : ''}" data-row="${p.id}">
+      return `<div class="mrow${p.id === selectedId ? ' on' : ''}${isDirty(p.id) ? ' dirty' : ''}" data-row="${p.id}">
         <input type="checkbox" data-sel="${p.id}" ${checked.has(p.id) ? 'checked' : ''} aria-label="${esc(p.product)} 선택">
         <button class="mpick" data-select="${p.id}" type="button" aria-current="${p.id === selectedId}">
           ${imgs[0] ? `<img src="${imgSrc(imgs[0])}" alt="">` : '<span class="ph"></span>'}
-          <span class="mtext"><b>${esc(p.product)}${(p.warnings && p.warnings.length) ? '<span class="wflag">사진 확인</span>' : ''}</b><span>${esc(first)}</span><small data-rowtime="${p.id}">${esc(rowTime(p))}</small></span>
+          <span class="mtext"><b>${esc(p.product)}<i class="dmark" title="저장 안 된 변경"></i>${(p.warnings && p.warnings.length) ? '<span class="wflag">사진 확인</span>' : ''}</b><span>${esc(first)}</span><small data-rowtime="${p.id}">${esc(unsavedWhen[p.id] !== undefined ? (unsavedWhen[p.id] ? fmt(unsavedWhen[p.id]) : '시간 미정') : rowTime(p))}</small></span>
         </button>
       </div>`;
     }).join('');
@@ -1121,15 +1130,17 @@
   function detailHTML(p) {
     const memo = p.memo ? `<div class="memo"><b>메모</b>${esc(p.memo)}</div>` : '';
     const cap = unsavedCaps[p.id] ?? p.caption ?? '';
-    const val = toLocalInput(p.publishAt || p.preferredAt);
+    const val = unsavedWhen[p.id] ?? toLocalInput(p.publishAt || p.preferredAt);
     return `<div class="dpane" id="post-${p.id}" data-row="${p.id}">
       <button class="textbtn back" data-back type="button">← 목록</button>
       <div class="dhead">
         <div><h3>${esc(p.product)}</h3><div class="when">${fmt(p.createdAt)}에 올림</div></div>
+        <div class="dsave"><span class="dirty" data-dirty="${p.id}">${isDirty(p.id) ? '저장 안 된 변경이 있어요' : ''}</span>
+          <button class="btn solid" data-act="saveAll" data-id="${p.id}" data-savebtn="${p.id}" ${isDirty(p.id) ? '' : 'disabled'}>${isDirty(p.id) ? '저장' : '저장됨'}</button></div>
       </div>
       ${(p.warnings && p.warnings.length) ? `<ul class="pwarns"><b>사진 확인이 필요해요</b>${p.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''}
       <div class="dschedule">
-        <label class="field"><span>게시 시간 <small>바꾸면 바로 저장돼요</small></span>
+        <label class="field"><span>게시 시간 <small>오른쪽 위 저장을 누르거나 수락하면 저장돼요</small></span>
           <div class="drow"><input type="datetime-local" data-lwhen="${p.id}" value="${esc(val)}"><button class="btn accent" data-act="accept" data-id="${p.id}">수락</button></div>
         </label>
         <div class="picks" data-picks="${p.id}"></div>
@@ -1140,12 +1151,11 @@
         <div class="detail">
           ${imgEditHTML(p)}
           ${memo}
-          <div class="caphead"><span>캡션 <small>고치면 미리보기에 바로 보여요</small></span>
-            <button class="btn solid small" data-act="saveCaption" data-id="${p.id}" data-savebtn="${p.id}" ${unsavedCaps[p.id] !== undefined ? '' : 'disabled'}>저장</button></div>
+          <div class="caphead"><span>캡션 <small>고치면 미리보기에 바로 보여요</small></span></div>
           <textarea class="caption" data-cap="${p.id}" aria-label="캡션">${esc(cap)}</textarea>
           <div class="capfoot">
             <button class="textbtn" data-act="toggleRewrite" data-id="${p.id}">Claude에게 다시 써 달라고 하기</button>
-            <span class="counter" data-count="${p.id}">${cap.length} / 2200${unsavedCaps[p.id] !== undefined ? ' · 저장 안 됨' : ''}</span>
+            <span class="counter" data-count="${p.id}">${cap.length} / 2200</span>
           </div>
           <div class="rewritebox" data-rwbox="${p.id}">
             <label class="field"><span>어떻게 바꿀까요?</span><input type="text" data-rwnote="${p.id}" placeholder="더 짧게, 용량 정보 넣기"></label>
@@ -1192,19 +1202,24 @@
     if (matchMedia('(max-width: 899px)').matches) window.scrollTo({ top: 0 });
   }
   async function fillBest() {
-    const extra = []; let n = 0;
+    const extra = []; const todo = [];
     for (const p of posts.filter(x => x.status === 'draft')) {
-      const inp = document.querySelector(`[data-lwhen="${p.id}"]`);
-      const cur = inp ? inp.value : (p.publishAt || p.preferredAt || '');
+      const cur = unsavedWhen[p.id] ?? (p.publishAt || p.preferredAt || '');
       if (cur) continue;
       const [c] = suggest(p.id, 1, extra); if (!c) continue;
-      const v = toInputVal(c.ms); extra.push(c.ms); n++;
-      if (inp) inp.value = v;
-      p.publishAt = v;   // 목록 표시·다음 추천 계산용 (저장은 onRowDate)
-      onRowDate(p.id, v);
+      extra.push(c.ms); todo.push([p.id, toInputVal(c.ms)]);
     }
-    refreshPicks();
-    toast(n ? `${n}건에 추천 시간을 넣었어요` : '시간이 빈 게시물이 없어요');
+    if (!todo.length) return toast('시간이 빈 게시물이 없어요');
+    const btn = $('fillBest'); if (btn) btn.disabled = true;
+    try {
+      for (const [id, v] of todo) {
+        const next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { publishAt: v }), '추천 시간으로 게시 시간 지정');
+        const i = posts.findIndex(p => p.id === id); if (i >= 0) posts[i] = next;
+        delete unsavedWhen[id];
+      }
+      render();
+      toast(`${todo.length}건에 추천 시간을 넣고 저장했어요`);
+    } catch (e) { toast(e.message, 4500); if (btn) btn.disabled = false; }
   }
   function updateSel() {
     const n = checked.size;
@@ -1215,20 +1230,37 @@
     all.textContent = n && n === total ? '선택 해제' : '전체 선택';
   }
   const dateTimers = {};
+  function savedWhen(id) { const p = posts.find(x => x.id === id); return p ? toLocalInput(p.publishAt || p.preferredAt) : ''; }
+  function isDirty(id) { return unsavedCaps[id] !== undefined || unsavedWhen[id] !== undefined; }
+  function markDirty(id) {
+    const d = isDirty(id);
+    const b = document.querySelector(`[data-savebtn="${id}"]`); if (b) { b.disabled = !d; b.textContent = d ? '저장' : '저장됨'; }
+    const t = document.querySelector(`[data-dirty="${id}"]`); if (t) t.textContent = d ? '저장 안 된 변경이 있어요' : '';
+    const r = document.querySelector(`.mrow[data-row="${id}"]`); if (r) r.classList.toggle('dirty', d);
+  }
   function onRowDate(id, val) {
     const inp = document.querySelector(`[data-lwhen="${id}"]`); if (inp && inp.value !== val) inp.value = val;
     const rt = document.querySelector(`[data-rowtime="${id}"]`); if (rt) rt.textContent = val ? fmt(val) : '시간 미정';
     const it = document.querySelector(`[data-igtime="${id}"]`); if (it) it.textContent = val ? fmt(val) + ' 게시 예정' : '게시 시간 미정';
-    refreshPicks();
-    clearTimeout(dateTimers[id]);
-    dateTimers[id] = setTimeout(async () => {
-      try {
-        const next = await updatePost(id, p => p.status !== 'draft' || (p.publishAt || '') === val ? null : Object.assign(p, { publishAt: val }), '게시 시간 변경');
-        const i = posts.findIndex(p => p.id === id); if (i >= 0) posts[i] = next;
-        refreshPicks();
-        toast(val ? `${fmt(val)}로 저장했어요` : '게시 시간을 비웠어요. 반응이 좋은 시간으로 잡아요');
-      } catch (e) { toast(e.message, 4500); }
-    }, 700);
+    if (val === savedWhen(id)) delete unsavedWhen[id]; else unsavedWhen[id] = val;
+    refreshPicks(); markDirty(id);
+  }
+  async function saveAll(id) {
+    stashCaps();
+    const p0 = posts.find(p => p.id === id); if (!p0) return;
+    const caption = unsavedCaps[id] !== undefined ? unsavedCaps[id].trim() : undefined;
+    const when = unsavedWhen[id];
+    if (caption === undefined && when === undefined) return;
+    if (caption !== undefined && !caption) throw new Error('캡션이 비어 있어요');
+    if (caption !== undefined && caption.length > 2200) throw new Error('캡션은 2200자까지 쓸 수 있어요');
+    const next = await updatePost(id, p => {
+      if (p.status !== 'draft') return null;
+      if (caption !== undefined) p.caption = caption;
+      if (when !== undefined) p.publishAt = when;
+      return p;
+    }, [caption !== undefined && '캡션', when !== undefined && '게시 시간'].filter(Boolean).join('·') + ' 수정');
+    delete unsavedCaps[id]; delete unsavedWhen[id];
+    return next;
   }
   async function acceptSelected() {
     stashCaps();
@@ -1240,15 +1272,14 @@
       clearTimeout(dateTimers[id]);
       const p0 = posts.find(p => p.id === id); if (!p0) continue;
       const caption = (unsavedCaps[id] ?? p0.caption ?? '').trim();
-      const inp = document.querySelector(`[data-lwhen="${id}"]`);
-      const when = inp ? inp.value : (p0.publishAt || '');
+      const when = unsavedWhen[id] ?? (p0.publishAt || '');
       if (!caption) { failed.push(`${p0.product}: 캡션이 비어 있어요`); continue; }
       if (caption.length > 2200) { failed.push(`${p0.product}: 캡션이 2200자를 넘어요`); continue; }
       btn.textContent = `수락하는 중 ${ok + failed.length + 1}/${ids.length}`;
       try {
         const next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption, publishAt: when, status: 'accepted', error: '' }), '수락');
         const i = posts.findIndex(p => p.id === id); if (i >= 0) posts[i] = next;
-        delete unsavedCaps[id]; checked.delete(id);
+        delete unsavedCaps[id]; delete unsavedWhen[id]; checked.delete(id);
         ok++;
       } catch (e) { failed.push(`${p0.product}: ${e.message}`); }
     }
@@ -1331,9 +1362,9 @@
     if (currentTab === 'guide' && k !== 'guide' && guideDirty) toast('지침에 저장 안 한 내용이 있어요. 지침 탭에 그대로 남아 있어요', 3500);
     if (k !== currentTab) mobileDetail = false; currentTab = k; render(); window.scrollTo({ top: 0 }); }
   function replaceLocal(next) {
-    stashCaps();
     const i = posts.findIndex(p => p.id === next.id);
     if (i >= 0) posts[i] = next; else posts.unshift(next);
+    stashCaps();
     render();
   }
 
@@ -1359,8 +1390,11 @@
         if (caption.length > 2200) throw new Error('캡션은 2200자까지 쓸 수 있어요');
         const when = whenEl.value;
         next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption, publishAt: when || '', status: 'accepted', error: '' }), '수락');
-        delete unsavedCaps[id]; checked.delete(id); mobileDetail = false;
+        delete unsavedCaps[id]; delete unsavedWhen[id]; checked.delete(id); mobileDetail = false;
         toast('수락했어요. 1시간 안에 예약돼요');
+      } else if (action === 'saveAll') {
+        next = await saveAll(id);
+        toast('저장했어요');
       } else if (action === 'saveCaption') {
         const caption = capEl.value.trim();
         if (!caption) throw new Error('캡션이 비어 있어요');
@@ -1486,8 +1520,10 @@
   document.addEventListener('input', (e) => {
     const cap = e.target.closest('[data-cap]');
     if (cap) {
-      const c = document.querySelector(`[data-count="${cap.dataset.cap}"]`); if (c) c.textContent = `${cap.value.length} / 2200 · 저장 안 됨`;
-      const sb = document.querySelector(`[data-savebtn="${cap.dataset.cap}"]`); if (sb) sb.disabled = false;
+      const c = document.querySelector(`[data-count="${cap.dataset.cap}"]`); if (c) c.textContent = `${cap.value.length} / 2200`;
+      const p0 = posts.find(x => x.id === cap.dataset.cap);
+      if (p0 && cap.value !== (p0.caption || '')) unsavedCaps[p0.id] = cap.value; else if (p0) delete unsavedCaps[p0.id];
+      markDirty(cap.dataset.cap);
       const w = document.querySelector(`[data-igwrap="${cap.dataset.cap}"]`); if (w) { w.dataset.full = cap.value; igCaption(w); }
     }
   });
@@ -1536,6 +1572,7 @@
   });
   $('tokenClear').addEventListener('click', () => { clearToken(); token = ''; clearTimeout(pollTimer); run = null; posts = []; $('tokenInput').value = ''; showSetup(true); toast('이 기기에서 토큰을 지웠어요'); });
 
+  window.addEventListener('beforeunload', (e) => { stashCaps(); if (Object.keys(unsavedCaps).length || Object.keys(unsavedWhen).length || guideDirty) { e.preventDefault(); e.returnValue = ''; } });
   renderTiles();
   token = loadToken();
   if (token) connect(); else showSetup(true);
