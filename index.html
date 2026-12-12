@@ -191,49 +191,61 @@
   nav.tabs .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--black); margin-left: 5px; vertical-align: 2px; animation: blink 1.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) { .live::before, nav.tabs .dot, .track li.active i::after { animation: none; } }
 
-  /* 게시 일정 목록 */
-  .plan { padding: 26px 0 28px; border-bottom: 1px solid var(--black); }
-  .plan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-  .plan-head h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
-  .plan-head p { margin: 2px 0 0; font-size: 13px; color: var(--grey); }
-  .prow { display: grid; grid-template-columns: 22px 44px minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
-  .prow:first-child { border-top: 1px solid var(--black); }
-  .prow input[type=checkbox] { width: 18px; height: 18px; accent-color: #000; margin: 0; }
-  .prow .pthumb { width: 44px; aspect-ratio: 4 / 5; object-fit: cover; background: var(--fill); display: block; }
-  .prow .ptext { min-width: 0; }
-  .prow .ptext b { display: block; font-size: 15px; letter-spacing: -0.02em; }
-  .prow .ptext span { display: block; font-size: 13px; color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .prow .pctl { grid-column: 2 / -1; display: flex; gap: 8px; align-items: center; }
-  .prow .pctl input { flex: 1; min-width: 0; padding: 8px 10px; }
-  .prow .pctl .btn { padding: 8px 12px; font-size: 13px; }
-  .prow .pwarn { grid-column: 2 / -1; font-size: 12px; font-weight: 600; }
-  @media (min-width: 820px) {
-    .prow { grid-template-columns: 22px 44px minmax(0, 1fr) 360px; }
-    .prow .pctl { grid-column: auto; }
-    .prow .pwarn { grid-column: 4; }
+  /* 컨펌 대기: 목록 + 세부 */
+  .wrap { max-width: 1240px; }
+  .md { display: grid; grid-template-columns: 1fr; padding-top: 22px; }
+  @media (min-width: 900px) {
+    .md { grid-template-columns: 300px minmax(0, 1fr); gap: 0; align-items: start; }
+    .mlist { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding-right: 20px; border-right: 1px solid var(--black); }
+    .mdetail { padding-left: 32px; }
+    .back { display: none; }
   }
-
-  .prow .ptoggle { display: contents; cursor: pointer; }
-  .prow .ptext { cursor: pointer; }
-  .prow .pthumb { cursor: pointer; }
-  .prow .ptext b::after { content: "펼치기"; margin-left: 8px; font-size: 12px; font-weight: 500; color: var(--grey); }
-  .prow.open .ptext b::after { content: "접기"; }
-  .prow.open { background: linear-gradient(var(--fill), var(--fill)) no-repeat 0 0 / 100% 0; }
-  .pdetail { grid-column: 1 / -1; display: none; padding: 16px 0 6px; }
-  .prow.open .pdetail { display: grid; grid-template-columns: 1fr; gap: 0 32px; }
-  @media (min-width: 820px) { .prow.open .pdetail { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); } }
-  .pdetail .detail { padding-top: 16px; }
-  @media (min-width: 820px) { .pdetail .detail { padding-top: 0; } .pdetail .feed { margin: 0; } }
-  .pdetail .memo { margin-top: 0; }
-  .pdetail .field:first-child { margin-top: 0; }
-  .picks { grid-column: 2 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  @media (min-width: 820px) { .picks { grid-column: 4; } }
+  @media (max-width: 899px) {
+    .md.show-detail .mlist { display: none; }
+    .md:not(.show-detail) .mdetail { display: none; }
+  }
+  .mhead h2 { margin: 0 0 10px; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+  .mrows { border-top: 1px solid var(--black); }
+  .mrow { display: grid; grid-template-columns: 30px 1fr; align-items: center; border-bottom: 1px solid var(--line); }
+  .mrow input[type=checkbox] { width: 17px; height: 17px; margin: 0 0 0 4px; accent-color: var(--accent); }
+  .mpick { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; width: 100%; padding: 10px 8px 10px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+  .mpick img, .mpick .ph { width: 44px; aspect-ratio: 4 / 5; object-fit: cover; background: var(--fill); display: block; }
+  .mtext { min-width: 0; display: flex; flex-direction: column; }
+  .mtext b { font-size: 14px; letter-spacing: -0.02em; }
+  .mtext span { font-size: 12.5px; color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mtext small { font-size: 12px; font-weight: 600; margin-top: 1px; }
+  .mrow:hover { background: var(--fill); }
+  .mrow.on { background: var(--black); }
+  .mrow.on .mtext b, .mrow.on .mtext small { color: var(--white); }
+  .mrow.on .mtext span { color: #bdbdbd; }
+  .mbar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .mbar .btn.wide { margin-top: 2px; }
+  .booked { margin-top: 22px; }
+  .booked h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+  .booked ol { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+  .booked li { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 6px 0; border-top: 1px solid var(--fill); }
+  .booked li span { text-align: right; }
+  .booked .none { color: var(--grey); display: block; }
+  .back { margin-bottom: 8px; color: var(--black); font-weight: 600; }
+  .dhead h3 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
+  .dschedule { margin-top: 4px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .drow { display: flex; gap: 8px; }
+  .drow input { flex: 1; min-width: 0; }
+  .drow .btn { padding-left: 22px; padding-right: 22px; }
+  .picks { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
   .picks small { font-size: 12px; color: var(--grey); margin-right: 2px; }
   .pick { border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
   .pick:hover { border-color: var(--black); }
   .pick.best { border-color: var(--accent); color: var(--accent); font-weight: 700; }
   .pick.on { background: var(--accent); color: var(--white); border-color: var(--accent); }
-
+  .pwarn { font-size: 12px; font-weight: 600; margin-top: 6px; }
+  .pwarn:empty { display: none; }
+  .dbody { display: grid; grid-template-columns: 1fr; gap: 0 32px; padding-top: 20px; }
+  @media (min-width: 1100px) { .dbody { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); } }
+  .dbody .detail { padding-top: 18px; }
+  @media (min-width: 1100px) { .dbody .detail { padding-top: 0; } }
+  .dbody .memo { margin-top: 0; margin-bottom: 4px; }
+  .dbody .field:first-of-type { margin-top: 0; }
   /* 인스타 미리보기 */
   .ig { max-width: 380px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--white); }
   .ig-top { display: flex; align-items: center; gap: 9px; padding: 10px 12px; font-size: 13.5px; }
@@ -252,33 +264,26 @@
   .ig-cap button { background: none; border: 0; padding: 0; color: var(--grey); cursor: pointer; font-size: 14px; }
   .ig-time { padding: 6px 12px 12px; font-size: 11px; color: var(--grey); }
   /* 사진 편집 */
-  .imgedit { margin-top: 14px; max-width: 380px; }
+  .imgedit { margin-top: 16px; max-width: 380px; }
   .imgedit h4 { margin: 0 0 8px; font-size: 13px; }
   .imgedit h4 small { font-weight: 400; color: var(--grey); margin-left: 6px; }
   .istrip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .itile { display: flex; flex-direction: column; border: 1px solid var(--line); }
-  .itile .ph { position: relative; aspect-ratio: 4 / 5; background: var(--fill); }
+  .itile .itop { display: flex; justify-content: space-between; align-items: stretch; border-bottom: 1px solid var(--line); }
+  .itile .itop .no { font-size: 11px; font-weight: 700; padding: 0 7px; display: flex; align-items: center; }
+  .itile .ph { aspect-ratio: 4 / 5; background: var(--fill); }
   .itile .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .itile .no { position: absolute; left: 4px; top: 4px; font-size: 10px; font-weight: 700; background: var(--white); padding: 0 5px; border-radius: 2px; }
-  .itile .ops { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); }
-  .itile .ops button { height: 30px; border: 0; border-left: 1px solid var(--line); background: var(--white); color: var(--black); cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
-  .itile .ops button:first-child { border-left: 0; }
-  .itile .ops button svg { width: 14px; height: 14px; }
-  .itile .ops button:hover:not(:disabled) { background: var(--black); color: var(--white); }
-  .itile .ops button:disabled { color: #c8c8c8; cursor: default; }
+  .itile .ops { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+  .itile button { height: 28px; border: 0; background: var(--white); color: var(--black); cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
+  .itile .itop button { width: 28px; border-left: 1px solid var(--line); }
+  .itile .ops button + button { border-left: 1px solid var(--line); }
+  .itile button svg { width: 14px; height: 14px; }
+  .itile button:hover:not(:disabled) { background: var(--black); color: var(--white); }
+  .itile button:disabled { color: #c8c8c8; cursor: default; }
   .itile.add { border: 1px dashed #9a9a9a; background: var(--white); align-items: center; justify-content: center; cursor: pointer; font-size: 12px; color: var(--grey); gap: 2px; aspect-ratio: auto; min-height: 100%; }
   .itile.add b { font-size: 22px; font-weight: 300; color: var(--black); line-height: 1; }
   .itile.add:hover { border-color: var(--black); }
   .imgedit .busy { font-size: 12px; color: var(--grey); margin-top: 6px; min-height: 1.5em; }
-  .plan-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
-  .plan-bar .sel { font-size: 13px; color: var(--grey); margin-right: auto; }
-  .booked { margin-top: 22px; }
-  .booked h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
-  .booked ol { list-style: none; margin: 0; padding: 0; font-size: 13px; }
-  .booked li { display: grid; grid-template-columns: 150px 1fr auto; gap: 10px; padding: 6px 0; border-top: 1px solid var(--fill); }
-  .booked time { font-variant-numeric: tabular-nums; }
-  .booked .st { color: var(--grey); }
-  .booked .none { color: var(--grey); padding: 6px 0; }
   #toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 8px); background: var(--black); color: var(--white); padding: 12px 18px; border-radius: 4px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; max-width: calc(100vw - 40px); z-index: 10; }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
   .setup .err { margin-top: 16px; }
@@ -766,7 +771,7 @@
     const short = first.length > 40 ? first.slice(0, 40) : first;
     const needMore = full.trim() !== short.trim();
     if (w.classList.contains('full') || !needMore) { t.textContent = full; b.textContent = '접기'; b.hidden = !needMore; }
-    else { t.textContent = short + '…'; b.textContent = '더 보기'; b.hidden = false; }
+    else { t.textContent = short.replace(/[.\s]+$/, '') + '…'; b.textContent = '더 보기'; b.hidden = false; }
   }
   function fitMore() { document.querySelectorAll('[data-igwrap]').forEach(igCaption); }
   function refreshPicks() {
@@ -814,14 +819,15 @@
   }
   function imgEditHTML(p) {
     const imgs = p.images || [];
-    const tiles = imgs.map((s, i) => `<div class="itile"><div class="ph"><img src="${imgSrc(s)}" alt=""><span class="no">${i + 1}</span></div>
+    const tiles = imgs.map((s, i) => `<div class="itile">
+      <div class="itop"><span class="no">${i + 1}</span><button data-imgrm="${p.id}" data-i="${i}" aria-label="${i + 1}번 사진 빼기" title="빼기" ${imgs.length <= 1 ? 'disabled' : ''}>${ICON.x}</button></div>
+      <div class="ph"><img src="${imgSrc(s)}" alt=""></div>
       <div class="ops">
         <button data-imgmove="${p.id}" data-i="${i}" data-dir="-1" aria-label="${i + 1}번 사진 앞으로" title="앞으로" ${i === 0 ? 'disabled' : ''}>${ICON.prev}</button>
-        <button data-imgrm="${p.id}" data-i="${i}" aria-label="${i + 1}번 사진 빼기" title="빼기" ${imgs.length <= 1 ? 'disabled' : ''}>${ICON.x}</button>
         <button data-imgmove="${p.id}" data-i="${i}" data-dir="1" aria-label="${i + 1}번 사진 뒤로" title="뒤로" ${i === imgs.length - 1 ? 'disabled' : ''}>${ICON.next}</button>
       </div></div>`);
     if (imgs.length < MAX_FILES) tiles.push(`<button class="itile add" data-imgadd="${p.id}" type="button"><b>+</b>추가</button>`);
-    return `<div class="imgedit"><h4>사진 편집 <small>화살표로 순서 바꾸기, ×로 빼기. 추가한 사진은 가운데 기준 4:5로 잘려요</small></h4>
+    return `<div class="imgedit"><h4>사진 편집 <small>× 빼기, 아래 화살표로 순서 바꾸기. 추가한 사진은 가운데 기준 4:5로 잘려요</small></h4>
       <div class="istrip">${tiles.join('')}</div><div class="busy" data-imgbusy="${p.id}"></div></div>`;
   }
   // 브라우저에서 4:5 (1080x1350) 가운데 자르기
@@ -872,96 +878,125 @@
     } catch (e) { toast(e.message, 4500); render(); }
   }
 
-  function draftDetailHTML(p) {
-    const memo = p.memo ? `<div class="memo"><b>메모</b>${esc(p.memo)}</div>` : '';
-    const cap = unsavedCaps[p.id] ?? p.caption ?? '';
-    return `<div>${igPreviewHTML(p, cap)}${imgEditHTML(p)}</div>
-      <div class="detail">
-        ${memo}
-        <label class="field"><span>캡션 <small>고치면 미리보기에 바로 보여요</small></span><textarea class="caption" data-cap="${p.id}">${esc(cap)}</textarea></label>
-        <div class="counter" data-count="${p.id}">${cap.length} / 2200${unsavedCaps[p.id] !== undefined ? ' · 저장 안 됨' : ''}</div>
-        <div class="actions-row">
-          <button class="btn" data-act="saveCaption" data-id="${p.id}">캡션 저장</button>
-          <button class="btn" data-act="toggleRewrite" data-id="${p.id}">다시 쓰기</button>
-          <span class="spacer"></span>
-          <button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button>
-        </div>
-        <div class="rewritebox" data-rwbox="${p.id}">
-          <label class="field"><span>어떻게 바꿀까요?</span><input type="text" data-rwnote="${p.id}" placeholder="더 짧게, 용량 정보 넣기"></label>
-          <div class="actions-row"><button class="btn solid" data-act="rewrite" data-id="${p.id}">다시 쓰기 요청</button></div>
-        </div>
-        <p class="info">${fmt(p.createdAt)}에 올림. 수락하면 1시간 안에 Metricool에 예약돼요.</p>
-      </div>`;
-  }
+  // ---------- 컨펌 대기: 왼쪽 목록 + 오른쪽 세부 ----------
+  let selectedId = null;       // 세부에 보여 줄 게시물
+  let mobileDetail = false;    // 휴대폰에서 세부 화면을 보고 있는지
+  const checked = new Set();   // 일괄 수락용 체크
 
-  function planHTML(items) {
-    const rows = items.map(p => {
+  function rowTime(p) {
+    const v = p.publishAt || p.preferredAt;
+    return v ? fmt(v) : '시간 미정';
+  }
+  function listHTML(items) {
+    return items.map(p => {
       const imgs = (p.images && p.images.length ? p.images : p.originals) || [];
-      const val = toLocalInput(p.publishAt || p.preferredAt);
-      const first = (p.caption || '').split('\n').find(x => x.trim()) || '캡션 없음';
-      const open = openRows.has(p.id);
-      return `<div class="prow${open ? ' open' : ''}" data-row="${p.id}" id="post-${p.id}">
-        <input type="checkbox" data-sel="${p.id}" aria-label="${esc(p.product)} 선택">
-        ${imgs[0] ? `<img class="pthumb" data-toggle="${p.id}" src="${imgSrc(imgs[0])}" alt="">` : `<div class="pthumb" data-toggle="${p.id}"></div>`}
-        <div class="ptext" data-toggle="${p.id}" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(p.product)}</b><span>${esc(first)}</span></div>
-        <div class="pctl">
-          <input type="datetime-local" data-lwhen="${p.id}" value="${esc(val)}" aria-label="${esc(p.product)} 게시 시간">
-          <button class="btn accent" data-act="accept" data-id="${p.id}">수락</button>
-        </div>
-        <div class="picks" data-picks="${p.id}"></div>
-        <div class="pwarn" data-lwarn="${p.id}"></div>
-        <div class="pdetail">${draftDetailHTML(p)}</div>
+      const first = ((unsavedCaps[p.id] ?? p.caption) || '').split('\n').find(x => x.trim()) || '캡션 없음';
+      return `<div class="mrow${p.id === selectedId ? ' on' : ''}" data-row="${p.id}">
+        <input type="checkbox" data-sel="${p.id}" ${checked.has(p.id) ? 'checked' : ''} aria-label="${esc(p.product)} 선택">
+        <button class="mpick" data-select="${p.id}" type="button" aria-current="${p.id === selectedId}">
+          ${imgs[0] ? `<img src="${imgSrc(imgs[0])}" alt="">` : '<span class="ph"></span>'}
+          <span class="mtext"><b>${esc(p.product)}</b><span>${esc(first)}</span><small data-rowtime="${p.id}">${esc(rowTime(p))}</small></span>
+        </button>
       </div>`;
     }).join('');
+  }
+  function detailHTML(p) {
+    const memo = p.memo ? `<div class="memo"><b>메모</b>${esc(p.memo)}</div>` : '';
+    const cap = unsavedCaps[p.id] ?? p.caption ?? '';
+    const val = toLocalInput(p.publishAt || p.preferredAt);
+    return `<div class="dpane" id="post-${p.id}" data-row="${p.id}">
+      <button class="textbtn back" data-back type="button">← 목록</button>
+      <div class="dhead">
+        <div><h3>${esc(p.product)}</h3><div class="when">${fmt(p.createdAt)}에 올림</div></div>
+      </div>
+      <div class="dschedule">
+        <label class="field"><span>게시 시간 <small>바꾸면 바로 저장돼요</small></span>
+          <div class="drow"><input type="datetime-local" data-lwhen="${p.id}" value="${esc(val)}"><button class="btn accent" data-act="accept" data-id="${p.id}">수락</button></div>
+        </label>
+        <div class="picks" data-picks="${p.id}"></div>
+        <div class="pwarn" data-lwarn="${p.id}"></div>
+      </div>
+      <div class="dbody">
+        <div>${igPreviewHTML(p, cap)}${imgEditHTML(p)}</div>
+        <div class="detail">
+          ${memo}
+          <label class="field"><span>캡션 <small>고치면 미리보기에 바로 보여요</small></span><textarea class="caption" data-cap="${p.id}">${esc(cap)}</textarea></label>
+          <div class="counter" data-count="${p.id}">${cap.length} / 2200${unsavedCaps[p.id] !== undefined ? ' · 저장 안 됨' : ''}</div>
+          <div class="actions-row">
+            <button class="btn" data-act="saveCaption" data-id="${p.id}">캡션 저장</button>
+            <button class="btn" data-act="toggleRewrite" data-id="${p.id}">다시 쓰기</button>
+            <span class="spacer"></span>
+            <button class="btn quiet" data-act="exclude" data-id="${p.id}">제외</button>
+          </div>
+          <div class="rewritebox" data-rwbox="${p.id}">
+            <label class="field"><span>어떻게 바꿀까요?</span><input type="text" data-rwnote="${p.id}" placeholder="더 짧게, 용량 정보 넣기"></label>
+            <div class="actions-row"><button class="btn solid" data-act="rewrite" data-id="${p.id}">다시 쓰기 요청</button></div>
+          </div>
+          <p class="info">수락하면 1시간 안에 Metricool에 예약돼요.</p>
+        </div>
+      </div>
+    </div>`;
+  }
+  function planHTML(items) {
+    if (!items.some(p => p.id === selectedId)) selectedId = items[0].id;
+    for (const id of [...checked]) if (!items.some(p => p.id === id)) checked.delete(id);
+    const sel = items.find(p => p.id === selectedId);
     const booked = posts.filter(p => ['accepted', 'scheduled'].includes(p.status))
       .map(p => ({ p, t: p.publishAt ? valToMs(p.publishAt) : null }))
       .filter(x => !x.t || x.t > Date.now() - 3600e3)
       .sort((a, b) => (a.t || Infinity) - (b.t || Infinity));
     const bookedHTML = booked.length
-      ? booked.map(({ p }) => `<li><time>${p.publishAt ? fmt(p.publishAt) : '시간 자동'}</time><span>${esc(p.product)}</span><span class="st">${STATUS_LABEL[p.status]}</span></li>`).join('')
+      ? booked.map(({ p }) => `<li><time>${p.publishAt ? fmt(p.publishAt) : '시간 자동'}</time><span>${esc(p.product)}</span></li>`).join('')
       : '<li class="none">아직 잡힌 일정이 없어요.</li>';
-    const hint = bestTimes ? '추천 시간은 이 계정의 요일·시간대별 반응을 보고, 다른 게시물과 3시간 이상 떨어진 시간으로 골라요.' : '';
-    return `<section class="plan">
-      <div class="plan-head"><div><h2>게시 일정</h2><p>줄을 누르면 사진과 캡션이 펼쳐져요. 날짜를 바꾸면 바로 저장돼요. ${hint}</p></div></div>
-      <div class="plan-list" style="margin-top:14px">${rows}</div>
-      <div class="plan-bar">
-        <span class="sel" id="selCount">선택한 게시물 없음</span>
-        ${bestTimes ? '<button class="btn" id="fillBest">빈 날짜를 추천 시간으로 채우기</button>' : ''}
-        <button class="btn" id="selAll">전체 선택</button>
-        <button class="btn accent" id="acceptSel" disabled>선택한 게시물 수락</button>
-      </div>
-      <div class="booked"><h3>이미 잡힌 일정</h3><ol>${bookedHTML}</ol></div>
+    return `<section class="md${mobileDetail ? ' show-detail' : ''}">
+      <aside class="mlist">
+        <div class="mhead"><h2>컨펌 대기 ${items.length}건</h2></div>
+        <div class="mrows">${listHTML(items)}</div>
+        <div class="mbar">
+          <button class="btn small" id="selAll">전체 선택</button>
+          ${bestTimes ? '<button class="btn small" id="fillBest">빈 시간 추천으로 채우기</button>' : ''}
+          <button class="btn accent wide" id="acceptSel" disabled>선택한 게시물 수락</button>
+        </div>
+        <div class="booked"><h3>이미 잡힌 일정</h3><ol>${bookedHTML}</ol></div>
+      </aside>
+      <div class="mdetail">${sel ? detailHTML(sel) : ''}</div>
     </section>`;
   }
+  function selectPost(id) {
+    stashCaps();
+    selectedId = id; mobileDetail = true;
+    render();
+    if (matchMedia('(max-width: 899px)').matches) window.scrollTo({ top: 0 });
+  }
   async function fillBest() {
-    const extra = [];
-    let n = 0;
-    for (const inp of document.querySelectorAll('[data-lwhen]')) {
-      if (inp.value) continue;
-      const id = inp.dataset.lwhen;
-      const [c] = suggest(id, 1, extra);
-      if (!c) continue;
-      const v = toInputVal(c.ms); inp.value = v; extra.push(c.ms); n++;
-      onRowDate(id, v);
+    const extra = []; let n = 0;
+    for (const p of posts.filter(x => x.status === 'draft')) {
+      const inp = document.querySelector(`[data-lwhen="${p.id}"]`);
+      const cur = inp ? inp.value : (p.publishAt || p.preferredAt || '');
+      if (cur) continue;
+      const [c] = suggest(p.id, 1, extra); if (!c) continue;
+      const v = toInputVal(c.ms); extra.push(c.ms); n++;
+      if (inp) inp.value = v;
+      p.publishAt = v;   // 목록 표시·다음 추천 계산용 (저장은 onRowDate)
+      onRowDate(p.id, v);
     }
     refreshPicks();
-    toast(n ? `${n}건에 추천 시간을 넣었어요` : '날짜가 빈 게시물이 없어요');
+    toast(n ? `${n}건에 추천 시간을 넣었어요` : '시간이 빈 게시물이 없어요');
   }
   function updateSel() {
-    const n = document.querySelectorAll('[data-sel]:checked').length;
-    const c = $('selCount'), b = $('acceptSel'), all = $('selAll');
-    if (!c) return;
-    c.textContent = n ? `${n}건 선택함` : '선택한 게시물 없음';
+    const n = checked.size;
+    const b = $('acceptSel'), all = $('selAll');
+    if (!b) return;
     b.disabled = !n; b.textContent = n ? `선택한 ${n}건 수락` : '선택한 게시물 수락';
     const total = document.querySelectorAll('[data-sel]').length;
-    all.textContent = n === total ? '선택 해제' : '전체 선택';
+    all.textContent = n && n === total ? '선택 해제' : '전체 선택';
   }
   const dateTimers = {};
   function onRowDate(id, val) {
-    const cardWhen = document.querySelector(`[data-when="${id}"]`); if (cardWhen) cardWhen.value = val;
-    const rowWhen = document.querySelector(`[data-lwhen="${id}"]`); if (rowWhen && rowWhen.value !== val) rowWhen.value = val;
-    refreshPicks();
+    const inp = document.querySelector(`[data-lwhen="${id}"]`); if (inp && inp.value !== val) inp.value = val;
+    const rt = document.querySelector(`[data-rowtime="${id}"]`); if (rt) rt.textContent = val ? fmt(val) : '시간 미정';
     const it = document.querySelector(`[data-igtime="${id}"]`); if (it) it.textContent = val ? fmt(val) + ' 게시 예정' : '게시 시간 미정';
+    refreshPicks();
     clearTimeout(dateTimers[id]);
     dateTimers[id] = setTimeout(async () => {
       try {
@@ -973,26 +1008,28 @@
     }, 700);
   }
   async function acceptSelected() {
-    const ids = [...document.querySelectorAll('[data-sel]:checked')].map(x => x.dataset.sel);
+    stashCaps();
+    const ids = [...checked];
     if (!ids.length) return;
     const btn = $('acceptSel'); btn.disabled = true;
     let ok = 0; const failed = [];
     for (const id of ids) {
       clearTimeout(dateTimers[id]);
-      const capEl = document.querySelector(`[data-cap="${id}"]`);
-      const whenEl = document.querySelector(`[data-lwhen="${id}"]`);
-      const caption = capEl ? capEl.value.trim() : '';
-      const p0 = posts.find(p => p.id === id);
-      if (!caption) { failed.push(`${p0 ? p0.product : id}: 캡션이 비어 있어요`); continue; }
+      const p0 = posts.find(p => p.id === id); if (!p0) continue;
+      const caption = (unsavedCaps[id] ?? p0.caption ?? '').trim();
+      const inp = document.querySelector(`[data-lwhen="${id}"]`);
+      const when = inp ? inp.value : (p0.publishAt || '');
+      if (!caption) { failed.push(`${p0.product}: 캡션이 비어 있어요`); continue; }
       if (caption.length > 2200) { failed.push(`${p0.product}: 캡션이 2200자를 넘어요`); continue; }
       btn.textContent = `수락하는 중 ${ok + failed.length + 1}/${ids.length}`;
       try {
-        const next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption, publishAt: whenEl ? whenEl.value : (p.publishAt || ''), status: 'accepted', error: '' }), '수락');
+        const next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption, publishAt: when, status: 'accepted', error: '' }), '수락');
         const i = posts.findIndex(p => p.id === id); if (i >= 0) posts[i] = next;
-        delete unsavedCaps[id]; openRows.delete(id);
+        delete unsavedCaps[id]; checked.delete(id);
         ok++;
-      } catch (e) { failed.push(`${p0 ? p0.product : id}: ${e.message}`); }
+      } catch (e) { failed.push(`${p0.product}: ${e.message}`); }
     }
+    mobileDetail = false;
     render();
     toast(failed.length ? `${ok}건 수락함. 수락하지 못한 게시물: ${failed.join(', ')}` : `${ok}건 수락했어요. 1시간 안에 예약돼요`, failed.length ? 6000 : 3000);
   }
@@ -1014,7 +1051,7 @@
       list.innerHTML = top + `<div class="empty"><p>${msg}</p>${currentTab === 'draft' ? '<button class="btn solid" data-tab="new">사진 올리기</button>' : ''}</div>`;
       return;
     }
-    if (currentTab === 'draft') { list.innerHTML = planHTML(items); refreshPicks(); fitMore(); return; }
+    if (currentTab === 'draft') { list.innerHTML = planHTML(items); refreshPicks(); fitMore(); updateSel(); return; }
     list.innerHTML = top + items.map(cardHTML).join('');
   }
   function stashCaps() {
@@ -1024,7 +1061,7 @@
     });
   }
   function render() { stashCaps(); renderTabs(); renderList(); $('newBtn').classList.toggle('on', currentTab === 'new'); }
-  function setTab(k) { currentTab = k; render(); window.scrollTo({ top: 0 }); }
+  function setTab(k) { if (k !== currentTab) mobileDetail = false; currentTab = k; render(); window.scrollTo({ top: 0 }); }
   function replaceLocal(next) {
     stashCaps();
     const i = posts.findIndex(p => p.id === next.id);
@@ -1053,7 +1090,7 @@
         if (caption.length > 2200) throw new Error('캡션은 2200자까지 쓸 수 있어요');
         const when = whenEl.value;
         next = await updatePost(id, p => p.status !== 'draft' ? null : Object.assign(p, { caption, publishAt: when || '', status: 'accepted', error: '' }), '수락');
-        openRows.delete(id); delete unsavedCaps[id];
+        delete unsavedCaps[id]; checked.delete(id); mobileDetail = false;
         toast('수락했어요. 1시간 안에 예약돼요');
       } else if (action === 'saveCaption') {
         const caption = capEl.value.trim();
@@ -1143,19 +1180,15 @@
     if (rmi) { const i = +rmi.dataset.i; return imageOp(rmi.dataset.imgrm, a => { if (a.length > 1) a.splice(i, 1); }, '사진 빼기'); }
     const pick = e.target.closest('[data-pick]');
     if (pick) { const inp = document.querySelector(`[data-lwhen="${pick.dataset.pick}"]`); if (inp) inp.value = pick.dataset.v; return onRowDate(pick.dataset.pick, pick.dataset.v); }
-    const tg = e.target.closest('[data-toggle]');
-    if (tg) {
-      const id = tg.dataset.toggle; const row = document.querySelector(`[data-row="${id}"]`);
-      const open = !row.classList.contains('open'); row.classList.toggle('open', open);
-      open ? openRows.add(id) : openRows.delete(id);
-      const t = row.querySelector('.ptext'); if (t) t.setAttribute('aria-expanded', open);
-      fitMore();
-      return;
-    }
+
     if (e.target.closest('#selAll')) {
       const boxes = [...document.querySelectorAll('[data-sel]')];
-      const allOn = boxes.every(b => b.checked); boxes.forEach(b => b.checked = !allOn); updateSel(); return;
+      const allOn = boxes.length && boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !allOn; b.checked ? checked.add(b.dataset.sel) : checked.delete(b.dataset.sel); });
+      updateSel(); return;
     }
+    const selBtn = e.target.closest('[data-select]'); if (selBtn) return selectPost(selBtn.dataset.select);
+    if (e.target.closest('[data-back]')) { stashCaps(); mobileDetail = false; render(); return; }
     const go = e.target.closest('[data-go], [data-goto]');
     if (go) {
       const id = go.dataset.go || go.dataset.goto;
@@ -1167,11 +1200,8 @@
     }
     const a = e.target.closest('[data-act]'); if (a) return act(a.dataset.act, a.dataset.id, a);
   });
-  document.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.ptext[data-toggle]')) { e.preventDefault(); e.target.click(); }
-  });
   document.addEventListener('change', (e) => {
-    if (e.target.matches('[data-sel]')) return updateSel();
+    if (e.target.matches('[data-sel]')) { e.target.checked ? checked.add(e.target.dataset.sel) : checked.delete(e.target.dataset.sel); return updateSel(); }
     const lw = e.target.closest('[data-lwhen]'); if (lw) return onRowDate(lw.dataset.lwhen, lw.value);
     const cw = e.target.closest('[data-when]'); if (cw) return onRowDate(cw.dataset.when, cw.value);
   });
