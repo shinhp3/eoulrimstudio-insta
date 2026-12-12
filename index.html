@@ -185,10 +185,10 @@
 
   // ---------- GitHub API ----------
   async function gh(path, opts = {}) {
-    const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/${path}`, {
+    const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}${path ? '/' + path : ''}`, {
       cache: 'no-store',
       ...opts,
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {}) },
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', ...(opts.headers || {}) },
     });
     return res;
   }
@@ -530,7 +530,12 @@
       await checkToken();
       if (!saveToken(v)) toast('이 브라우저는 토큰을 저장할 수 없어요. 이번 접속에서만 쓸게요', 4000);
       await connect();
-    } catch (e) { token = prev; $('setupErr').textContent = e.message; }
+    } catch (e) {
+      token = prev;
+      $('setupErr').textContent = e instanceof TypeError
+        ? 'GitHub에 연결하지 못했어요. 인터넷 연결을 확인하고, 광고 차단 확장 프로그램이 있다면 이 페이지에서 꺼 주세요. 카카오톡 같은 앱 안에서 열었다면 Safari나 Chrome으로 열어 주세요.'
+        : e.message;
+    }
     finally { $('tokenSave').disabled = false; }
   });
   $('tokenClear').addEventListener('click', () => { clearToken(); token = ''; posts = []; $('tokenInput').value = ''; showSetup(true); toast('이 기기에서 토큰을 지웠어요'); });
