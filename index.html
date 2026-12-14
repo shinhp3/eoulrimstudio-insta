@@ -481,7 +481,7 @@
 <div class="wrap">
   <header class="top">
     <div>
-      <div class="brand">@eoulrimstudio</div>
+      <div class="brand" id="brandLine"></div>
       <h1>인스타 컨트롤</h1>
     </div>
     <div class="actions">
@@ -494,8 +494,9 @@
   <!-- 토큰 설정 -->
   <section class="setup hidden" id="setup">
     <h2>GitHub 토큰 입력</h2>
-    <p>insta-control 토큰을 넣어 주세요. 이 기기의 브라우저에만 저장되고, GitHub에 요청할 때만 쓰여요.</p>
+    <p>이 저장소에 쓰기 권한이 있는 GitHub 토큰을 넣어 주세요. 이 기기의 브라우저에만 저장되고, GitHub에 요청할 때만 쓰여요.</p>
     <label class="field"><span>토큰 <small id="tokenHint"></small></span><input type="password" id="tokenInput" placeholder="github_pat_" autocomplete="off" spellcheck="false"></label>
+    <label class="field"><span>저장소 <small>비워 두면 이 페이지 주소에서 자동으로 알아내요 (예: myname/my-insta)</small></span><input type="text" id="repoInput" placeholder="owner/repo" autocomplete="off" spellcheck="false"></label>
     <label class="field"><span>Claude 열 주소 <small>비워 두면 요청 문구가 채워진 새 Claude Code 세션으로 열려요</small></span><input type="text" id="claudeUrlInput" placeholder="https://claude.ai/project/... 또는 https://claude.ai/chat/..." autocomplete="off" spellcheck="false"></label>
     <p class="hint">프로젝트나 대화 주소를 넣으면 그곳으로 열려요. 이때는 요청 문구가 자동으로 안 채워져서, 열 때 복사해 둔 문구를 붙여넣어야 해요.</p>
     <div class="row">
@@ -560,8 +561,20 @@
 
 <script>
 (() => {
-  const OWNER = 'shinhp3';
-  const REPO = 'eoulrimstudio-insta';
+  // 저장소는 GitHub Pages 주소에서 알아내요: https://<owner>.github.io/<repo>/
+  // 다른 계정·저장소로 옮겨도 코드를 고칠 필요가 없어요. (설정에서 직접 지정할 수도 있어요)
+  const REPO_KEY = 'eoulrim_insta_repo';
+  function detectRepo() {
+    try { const v = (localStorage.getItem(REPO_KEY) || '').trim(); if (/^[\w.-]+\/[\w.-]+$/.test(v)) return v.split('/'); } catch {}
+    const h = location.hostname;
+    if (h.endsWith('.github.io')) {
+      const owner = h.slice(0, -'.github.io'.length);
+      const seg = location.pathname.split('/').filter(Boolean)[0];
+      return [owner, seg && !seg.includes('.') ? seg : h];
+    }
+    return ['', ''];
+  }
+  const [OWNER, REPO] = detectRepo();
   const BRANCH = 'main';
   const TOKEN_KEY = 'eoulrim_insta_token';
   const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/`;
@@ -587,6 +600,7 @@
   let pendingFiles = [];
   let run = null;
   let bestTimes = null;
+  let config = {};   // data/config.json (인스타 계정 이름 등)
   const openRows = new Set();
   const unsavedCaps = {};
   const unsavedWhen = {};   // 저장 안 한 게시 시간
@@ -690,7 +704,7 @@
   async function checkToken() {
     const res = await gh('');
     if (res.status === 401) throw new Error('토큰이 맞지 않거나 만료됐어요. GitHub에서 새로 만들어 넣어 주세요.');
-    if (res.status === 404) throw new Error('저장소에 접근할 수 없어요. 토큰의 Repository access에 eoulrimstudio-insta가 있는지 확인해 주세요.');
+    if (res.status === 404) throw new Error(`저장소(${OWNER}/${REPO})에 접근할 수 없어요. 토큰의 Repository access에 ${REPO}가 있는지 확인해 주세요.`);
     if (!res.ok) throw new Error(`연결하지 못했어요 (${res.status})`);
     const j = await res.json();
     if (j.permissions && !j.permissions.push) throw new Error('토큰에 쓰기 권한이 없어요. Contents를 Read and write로 바꿔 주세요.');
@@ -1069,12 +1083,14 @@
     prev: svgI('<path d="m9 5 7 7-7 7"/>', ' style="transform:scaleX(-1)"'),
     x: svgI('<path d="M6 6l12 12M18 6 6 18"/>'),
   };
+  function igHandle() { return (config.instagram && config.instagram.handle) || REPO || 'instagram'; }
+  function igAvatar() { return (config.instagram && config.instagram.avatar) || igHandle().slice(0, 1).toUpperCase(); }
   function igPreviewHTML(p, caption) {
     const imgs = (p.images && p.images.length ? p.images : p.originals) || [];
     const many = imgs.length > 1;
     const when = p.publishAt || p.preferredAt;
     return `<div class="ig" aria-label="인스타 미리보기">
-      <div class="ig-top"><span class="ig-av">어</span><b>eoulrimstudio</b><span class="more">${ICON.more}</span></div>
+      <div class="ig-top"><span class="ig-av">${esc(igAvatar())}</span><b>${esc(igHandle())}</b><span class="more">${ICON.more}</span></div>
       <div class="slidebox">
         <div class="slides" data-slides="${p.id}">${imgs.map((s, i) => `<img src="${imgSrc(s)}" alt="${esc(p.product)} 사진 ${i + 1}">`).join('')}</div>
         ${many ? `<span class="pager" data-pager="${p.id}">1/${imgs.length}</span>
@@ -1084,7 +1100,7 @@
       <div class="ig-bar">${ICON.heart}${ICON.chat}${ICON.send}
         ${many ? `<div class="dots" data-dots="${p.id}">${imgs.map((_, i) => `<button class="${i ? '' : 'on'}" data-goto="${p.id}" data-i="${i}" aria-label="${i + 1}번째 사진"></button>`).join('')}</div>` : ''}
         <span class="save">${ICON.save}</span></div>
-      <div class="ig-cap" data-igwrap="${p.id}" data-full="${esc(caption)}"><div class="txt"><b>eoulrimstudio</b><span data-igcap="${p.id}"></span> <button data-igmore="${p.id}">더 보기</button></div></div>
+      <div class="ig-cap" data-igwrap="${p.id}" data-full="${esc(caption)}"><div class="txt"><b>${esc(igHandle())}</b><span data-igcap="${p.id}"></span> <button data-igmore="${p.id}">더 보기</button></div></div>
       <div class="ig-time" data-igtime="${p.id}">${when ? fmt(when) + ' 게시 예정' : '게시 시간 미정'}</div>
     </div>`;
   }
@@ -1374,7 +1390,7 @@
 
 
   // ---------- 지금 처리하기 바로가기 (Claude가 메시지가 입력된 채로 열림, 보내기만 누르면 됨) ----------
-  const RUN_NOW_MSG = '어울림 인스타 처리해 줘. GitHub 저장소 shinhp3/eoulrimstudio-insta를 연결해서 python3 tools/check.py로 할 일을 확인하고, 할 일이 있으면 CLAUDE.md의 실행 절차대로 처리해 줘.';
+  const RUN_NOW_MSG = `인스타 처리해 줘. GitHub 저장소 ${OWNER}/${REPO}를 연결해서 python3 tools/check.py로 할 일을 확인하고, 할 일이 있으면 CLAUDE.md의 실행 절차대로 처리해 줘.`;
   const CLAUDE_URL_KEY = 'eoulrim_insta_claude_url';
   // claude.ai/code/new 는 q(요청 문구)와 repo(저장소)를 미리 채워서 열 수 있어요
   const DEFAULT_CLAUDE_URL = 'https://claude.ai/code/new';
@@ -1551,8 +1567,8 @@
   async function refresh(silent) {
     try {
       if (!silent) $('refreshBtn').disabled = true;
-      const [ps, r, bt] = await Promise.all([loadPosts(), getJSON('runs/current.json').catch(() => null), getJSON('data/best-times.json').catch(() => null)]);
-      posts = ps; run = r ? r.data : null; bestTimes = bt ? bt.data : null;
+      const [ps, r, bt, cf] = await Promise.all([loadPosts(), getJSON('runs/current.json').catch(() => null), getJSON('data/best-times.json').catch(() => null), getJSON('data/config.json').catch(() => null)]);
+      posts = ps; run = r ? r.data : null; bestTimes = bt ? bt.data : null; config = cf ? cf.data : {};
       render();
       schedulePoll();
     } catch (e) {
@@ -1657,11 +1673,15 @@
   $('guideSave').addEventListener('click', saveGuide);
   $('view-guide').addEventListener('input', () => { guideDirty = true; $('guideStamp').textContent = '저장 안 됨'; });
   $('refreshBtn').addEventListener('click', () => { if (currentTab === 'guide' && !guideDirty) loadGuide().catch(e => toast(e.message)); refresh(); });
-  $('settingsBtn').addEventListener('click', () => { $('tokenInput').value = ''; $('claudeUrlInput').value = loadClaudeUrl(); $('tokenHint').textContent = token ? '이미 연결됨. 바꿀 때만 입력하세요' : ''; $('tokenSave').textContent = token ? '저장' : '연결하기'; showSetup($('setup').classList.contains('hidden')); });
+  $('settingsBtn').addEventListener('click', () => { $('tokenInput').value = ''; $('claudeUrlInput').value = loadClaudeUrl(); $('repoInput').value = (() => { try { return localStorage.getItem(REPO_KEY) || ''; } catch { return ''; } })(); $('tokenHint').textContent = token ? '이미 연결됨. 바꿀 때만 입력하세요' : ''; $('tokenSave').textContent = token ? '저장' : '연결하기'; showSetup($('setup').classList.contains('hidden')); });
   $('tokenCancel').addEventListener('click', () => showSetup(false));
   $('tokenInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('tokenSave').click(); });
   $('tokenSave').addEventListener('click', async () => {
     const v = $('tokenInput').value.trim();
+    const rp = $('repoInput').value.trim();
+    if (rp && !/^[\w.-]+\/[\w.-]+$/.test(rp)) return setupError('저장소는 owner/repo 형식으로 적어 주세요.');
+    const prevRepo = (() => { try { return localStorage.getItem(REPO_KEY) || ''; } catch { return ''; } })();
+    if (rp !== prevRepo) { try { rp ? localStorage.setItem(REPO_KEY, rp) : localStorage.removeItem(REPO_KEY); } catch {} location.reload(); return; }
     const cu = $('claudeUrlInput').value.trim();
     if (cu && !/^https:\/\/claude\.ai\//.test(cu)) return setupError('Claude 주소는 https://claude.ai/ 로 시작해야 해요.');
     saveClaudeUrl(cu);
@@ -1683,9 +1703,11 @@
   $('tokenClear').addEventListener('click', () => { clearToken(); token = ''; clearTimeout(pollTimer); run = null; posts = []; $('tokenInput').value = ''; showSetup(true); toast('이 기기에서 토큰을 지웠어요'); });
 
   window.addEventListener('beforeunload', (e) => { stashCaps(); if (Object.keys(unsavedCaps).length || Object.keys(unsavedWhen).length || guideDirty) { e.preventDefault(); e.returnValue = ''; } });
+  $('brandLine').textContent = OWNER && REPO ? `${OWNER}/${REPO}` : '';
   renderTiles();
   token = loadToken();
-  if (token) connect(); else showSetup(true);
+  if (!OWNER || !REPO) { showSetup(true); setupError('저장소를 알 수 없어요. GitHub Pages 주소로 열거나, 아래 저장소 칸에 owner/repo를 적어 주세요.'); }
+  else if (token) connect(); else showSetup(true);
 })();
 </script>
 </body>

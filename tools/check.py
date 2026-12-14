@@ -8,6 +8,7 @@
 - uploaded / rewrite / accepted 게시물
 - scheduled 중 게시 시간이 지난 게시물 (게시됐는지 확인)
 - data/best-times.json이 7일보다 오래됨
+- data/config.json에 Metricool 설정이 없음 (처음 설정 필요)
 """
 import json
 import os
@@ -58,8 +59,16 @@ def main():
     except (OSError, ValueError):
         pass
 
-    work = any(counts.values()) or stale
-    print(json.dumps({**counts, "best_times_stale": stale}, ensure_ascii=False))
+    try:
+        cfg = json.load(open(os.path.join(ROOT, "data", "config.json"), encoding="utf-8"))
+        configured = bool(cfg.get("metricool", {}).get("blogId"))
+    except (OSError, ValueError):
+        configured = False
+
+    work = any(counts.values()) or stale or not configured
+    print(json.dumps({**counts, "best_times_stale": stale, "setup_needed": not configured}, ensure_ascii=False))
+    if not configured:
+        print("SETUP_NEEDED: CLAUDE.md의 '처음 설정'부터 하세요")
     if not work:
         print("NO_WORK")
         sys.exit(10)

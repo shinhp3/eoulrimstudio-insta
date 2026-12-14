@@ -1,13 +1,15 @@
-# eoulrimstudio-insta 자동화 규칙
+# 인스타 컨트롤 자동화 규칙
 
-이 저장소는 어울림 스튜디오 인스타그램 게시물을 관리해요. 사람은 컨트롤 페이지(`index.html`, GitHub Pages)에서 사진을 올리고 컨펌해요. 사람이 Claude 채팅에서 처리를 요청하면(컨트롤 페이지의 'Claude에게 처리 요청하기' 버튼), Claude가 이 저장소를 연결해 처리해요. 실행할 때마다 아래 절차를 그대로 따르세요.
+이 저장소는 인스타그램 게시물을 관리해요. 사람은 컨트롤 페이지(`index.html`, GitHub Pages)에서 사진을 올리고 컨펌해요. 사람이 Claude 채팅에서 처리를 요청하면(컨트롤 페이지의 'Claude에게 처리 요청하기' 버튼), Claude가 이 저장소를 연결해 처리해요. 실행할 때마다 아래 절차를 그대로 따르세요.
 
 ## 기본 정보
 
-- 저장소: `shinhp3/eoulrimstudio-insta` (branch `main`, 공개)
-- 이미지 공개 주소: `https://shinhp3.github.io/eoulrimstudio-insta/<경로>`
-  (Pages 반영 전이면 `https://raw.githubusercontent.com/shinhp3/eoulrimstudio-insta/main/<경로>`)
-- Metricool 브랜드: `eoulrimstudio` (blogId `8350716`), 시간대 `Asia/Seoul`, 네트워크 instagram
+- 저장소 이름, 사진 공개 주소, Metricool 브랜드는 파일에 직접 적지 않아요. **`python3 tools/repo_info.py`로 확인해요.**
+  - `pages_base`: 사진 공개 주소 앞부분 (`<pages_base><경로>`). Pages 반영 전이면 `raw_base`를 써요.
+  - `metricool_blogId`, `timezone`: Metricool 브랜드와 시간대. `data/config.json`에 저장돼 있어요.
+  - `configured: False`면 아래 **처음 설정**부터 해요.
+- 저장소는 공개(Public)여야 하고 GitHub Pages가 켜져 있어야 해요. Metricool이 공개 주소로 사진을 가져가요.
+- 네트워크: instagram
 - 캡션 지침: `guide/brand-tone.md` (캡션을 쓰기 전에 반드시 읽기)
 - 사업 정보: `guide/business.json` (공방 소개, 제품, 만드는 방식, 판매·문의 안내, 요즘 소식, 고정 문구, 쓰지 않을 내용). 사람이 컨트롤 페이지 '지침' 탭에서 고쳐요. 캡션을 쓰기 전에 반드시 읽기
 - 사진 가공: `python3 tools/make_ig.py SRC OUT [--focus-x X --focus-y Y] [--mode crop|pad]`
@@ -91,11 +93,27 @@ python3 tools/progress.py finish                                  # 실행 끝 (
 - 실행 중 오류로 멈추더라도 마지막에 반드시 `finish`(필요하면 `--failed`)를 불러요. 안 부르면 페이지에 계속 "처리 중"으로 보여요.
 - `runs/`는 진행 기록 전용이에요. 게시물 상태는 여전히 `post.json`이 기준이에요.
 
+## 처음 설정 (새 저장소·새 Metricool 계정으로 처음 쓸 때 한 번)
+
+`python3 tools/repo_info.py`에서 `configured: False`면 처리 전에 이것부터 해요. 사람에게 물어봐야 할 때만 묻고, 나머지는 알아서 해요.
+
+1. **Metricool 연결 확인**: Metricool 도구의 `getBrandSettings`를 불러요.
+   - 도구가 없거나 실패하면, Claude 설정에서 Metricool 연결 도구를 이 Metricool 계정으로 연결해 달라고 안내하고 멈춰요.
+   - 인스타가 연결된 브랜드(`networksData.instagramData`가 있는 브랜드)를 찾아요. 하나면 그걸 쓰고, 여러 개면 어떤 브랜드인지 사람에게 물어봐요. 없으면 Metricool에서 인스타 계정을 연결해 달라고 안내하고 멈춰요.
+2. **`data/config.json` 채우기**:
+   - `metricool.blogId`: 브랜드의 `id` (문자열), `metricool.brand`: 브랜드의 `label`, `metricool.timezone`: 브랜드의 `timezone` (없으면 `Asia/Seoul`)
+   - `instagram.handle`: `networksData.instagramData` 값, `instagram.avatar`: 공방 이름 첫 글자 (`guide/business.json`의 `name`, 없으면 handle 첫 글자)
+3. **추천 시간 데이터 만들기**: 7-1단계대로 `data/best-times.json`을 만들어요.
+4. **지침 확인**: `guide/business.json`과 `guide/brand-tone.md`가 이 계정의 공방 내용과 맞는지 사람에게 한 줄로 알려 주고, 다르면 컨트롤 페이지 '지침' 탭에서 고치면 된다고 안내해요.
+5. **GitHub Pages 확인**: `pages_base` 주소를 안내하고, 저장소 Settings → Pages에서 main 브랜치 / (root)로 켜야 한다고 알려 줘요. (Claude는 Pages 설정을 바꿀 수 없어요.)
+6. 커밋하고 push한 뒤(`claude: 처음 설정`), 컨트롤 페이지 주소와 다음 할 일(토큰 입력 → 사진 올리기)을 알려 줘요.
+
 ## 실행 절차
 
 ### 1. 준비
 
 0. 이 파일을 읽기 전에 `python3 tools/check.py`를 먼저 실행해요. `NO_WORK`(종료 코드 10)면 이 파일을 읽지 않고 "처리할 게시물이 없어요"라고 답하고 끝내요. 할 일은 `uploaded`·`rewrite`·`accepted` 게시물, 게시 시간이 지난 `scheduled` 게시물, 7일 넘은 추천 시간 데이터예요.
+   `SETUP_NEEDED`가 나오면 위의 **처음 설정**부터 해요.
 1. 저장소를 받아요 (이미 있으면 `git pull`).
 2. `guide/brand-tone.md`와 `guide/business.json`을 읽어요. 제작 담당·검수 담당에게도 두 파일을 읽으라고 지시해요.
 3. `posts/*/post.json`을 모두 읽고 처리할 게시물이 있는지 봐요.
@@ -145,11 +163,11 @@ python3 tools/progress.py finish                                  # 실행 끝 (
    - 비어 있거나 이미 지났거나 20분 안이면, `data/best-times.json`(없거나 오래됐으면 `getBestTimeToPostByNetwork`)으로 앞으로 3일 안에서 가장 좋은 시간을 골라요. 이미 `scheduled`인 다른 게시물과 3시간 이상 떨어지게 해요.
 2. 이미지 주소가 열리는지 확인해요. Pages 주소를 우선 쓰고, 안 되면 raw 주소를 써요.
 3. `createScheduledPost`로 등록해요.
-   - `blogId`: `8350716`
+   - `blogId`: `data/config.json`의 `metricool.blogId`
    - `info.providers`: `[{"network":"instagram"}]`
    - `info.text`: `caption` (수정하지 말고 그대로)
    - `info.media`: `images` 순서대로 공개 주소 목록 (2장 이상이면 캐러셀)
-   - `info.publicationDate`: `{"dateTime":"YYYY-MM-DDTHH:mm:00","timezone":"Asia/Seoul"}`
+   - `info.publicationDate`: `{"dateTime":"YYYY-MM-DDTHH:mm:00","timezone":"<config의 timezone>"}`
    - `info.autoPublish`: `true`, `info.draft`: `false`
    - `info.instagramData`: `{"type":"POST"}`
 4. 성공하면 `metricool`에 응답의 id와 `plannerUrl`을 저장하고, `publishAt`을 실제 등록 시간으로 바꾸고, `status: "scheduled"`로 바꿔요.
@@ -159,7 +177,7 @@ python3 tools/progress.py finish                                  # 실행 끝 (
 
 ### 7. `scheduled` 처리: 게시 확인
 
-1. `getScheduledPosts`로 지난 7일부터 앞으로 30일까지의 예약 목록을 받아요 (`timezone: Asia/Seoul`).
+1. `getScheduledPosts`로 지난 7일부터 앞으로 30일까지의 예약 목록을 받아요 (timezone은 config의 값).
 2. `scheduled` 게시물 중 `publishAt`이 지났고 예약 목록에 더 이상 없으면 `status: "published"`로 바꿔요.
 3. `publishAt`이 지나지 않았는데 예약 목록에 없으면 Metricool에서 취소된 거예요. `status: "error"`, `retryStatus: "accepted"`, `error: "Metricool에서 예약이 사라졌어요. 다시 시도하면 새로 등록해요."`로 바꿔요.
 4. 바뀐 게 있으면 커밋하고 push해요.
@@ -168,7 +186,7 @@ python3 tools/progress.py finish                                  # 실행 끝 (
 
 `data/best-times.json`의 `updatedAt`이 7일보다 오래됐으면 갱신해요. 컨트롤 페이지가 이 파일로 게시 시간을 추천해요.
 
-1. `getBestTimeToPostByNetwork`(brandId `8350716`, instagram, `Asia/Seoul`, 오늘부터 7일)를 불러요.
+1. `getBestTimeToPostByNetwork`(brandId는 config의 `metricool.blogId`, instagram, config의 timezone, 오늘부터 7일)를 불러요.
 2. 결과를 `{"updatedAt", "source", "note", "byDay": {"1": [0시~23시 값 24개], ..., "7": [...]}}` 형태로 저장해요. (`dayOfWeek` 1=월 … 7=일)
 3. 커밋하고 push해요.
 
